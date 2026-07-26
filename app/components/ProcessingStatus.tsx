@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Check, Loader2 } from "lucide-react";
 
 interface StatusData {
   status: "queued" | "processing" | "done" | "error" | "not_found";
@@ -16,10 +17,10 @@ interface Props {
 }
 
 const STEPS = [
-  { threshold: 5, label: "Extracting audio from video" },
-  { threshold: 20, label: "Cloning voice with XTTS-v2" },
-  { threshold: 60, label: "Syncing lips with Wav2Lip" },
-  { threshold: 100, label: "Finalising output" },
+  { threshold: 5, label: "Extracting audio from your video", tech: "ffmpeg" },
+  { threshold: 20, label: "Cloning your voice", tech: "XTTS-v2" },
+  { threshold: 60, label: "Synchronising lips to the new speech", tech: "Wav2Lip" },
+  { threshold: 100, label: "Finalising the MP4", tech: "encode" },
 ];
 
 export default function ProcessingStatus({
@@ -68,54 +69,78 @@ export default function ProcessingStatus({
   }, [jobId, backendUrl, onDone, onError]);
 
   return (
-    <div className="rounded-2xl bg-zinc-900 border border-zinc-800 p-8 flex flex-col gap-6">
-      {/* Progress bar */}
-      <div>
-        <div className="flex justify-between text-sm text-zinc-400 mb-2">
-          <span className="truncate pr-4">{data.message}</span>
-          <span className="shrink-0">{data.progress}%</span>
-        </div>
-        <div className="w-full bg-zinc-800 rounded-full h-2 overflow-hidden">
-          <div
-            className="bg-violet-500 h-2 rounded-full transition-all duration-500"
-            style={{ width: `${data.progress}%` }}
-          />
-        </div>
+    <div className="rounded-2xl border border-ink-800 bg-ink-900 p-8 lg:p-10">
+      <div className="flex items-center gap-3">
+        <Loader2 className="h-4 w-4 animate-spin text-accent-bright" />
+        <h2 className="font-inter text-sm font-semibold uppercase tracking-widest text-white">
+          Rendering your avatar
+        </h2>
+        <span className="ml-auto font-inter text-2xl font-bold tracking-tight text-white">
+          {data.progress}%
+        </span>
       </div>
 
-      {/* Step indicators */}
-      <div className="flex flex-col gap-3">
-        {STEPS.map((step) => {
-          const done = data.progress >= step.threshold;
-          const active =
-            data.progress < step.threshold &&
-            data.progress >= (STEPS[STEPS.indexOf(step) - 1]?.threshold ?? 0);
+      <div className="mt-6 h-2 w-full overflow-hidden rounded-full bg-ink-800">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-accent to-accent-bright transition-all duration-700"
+          style={{ width: `${data.progress}%` }}
+        />
+      </div>
+
+      <p className="mt-3 font-inter text-sm text-ink-400">{data.message}</p>
+
+      <div className="mt-8 flex flex-col gap-4">
+        {STEPS.map((step, i) => {
+          const complete = data.progress >= step.threshold;
+          const current =
+            !complete && data.progress >= (STEPS[i - 1]?.threshold ?? 0);
+
           return (
-            <div key={step.label} className="flex items-center gap-3 text-sm">
+            <div key={step.label} className="flex items-center gap-4">
               <div
                 className={[
-                  "w-2.5 h-2.5 rounded-full shrink-0 transition-colors",
-                  done
-                    ? "bg-violet-400"
-                    : active
-                      ? "bg-violet-700 animate-pulse"
-                      : "bg-zinc-700",
+                  "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors",
+                  complete
+                    ? "border-mint/50 bg-mint/15 text-mint"
+                    : current
+                      ? "border-accent/60 bg-accent/15 text-accent-bright"
+                      : "border-ink-700 bg-ink-850 text-ink-600",
                 ].join(" ")}
-              />
+              >
+                {complete ? (
+                  <Check className="h-3.5 w-3.5" />
+                ) : current ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <span className="font-inter text-[10px]">{i + 1}</span>
+                )}
+              </div>
+
               <span
-                className={
-                  done ? "text-zinc-200" : active ? "text-zinc-400" : "text-zinc-600"
-                }
+                className={[
+                  "font-inter text-sm",
+                  complete
+                    ? "text-ink-200"
+                    : current
+                      ? "text-white"
+                      : "text-ink-600",
+                ].join(" ")}
               >
                 {step.label}
+              </span>
+
+              <span className="ml-auto font-inter text-[10px] uppercase tracking-widest text-ink-600">
+                {step.tech}
               </span>
             </div>
           );
         })}
       </div>
 
-      <p className="text-xs text-zinc-600 text-center leading-relaxed">
-        First run downloads XTTS-v2 (~1.8 GB). Subsequent runs are faster.
+      <p className="mt-8 border-t border-ink-800 pt-6 font-inter text-xs leading-relaxed text-ink-500">
+        You can leave this page open or come back later — the job keeps running on
+        the GPU worker. The very first render on a fresh server downloads the
+        XTTS-v2 model (~1.8 GB) and takes longer than usual.
       </p>
     </div>
   );
