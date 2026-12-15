@@ -32,7 +32,7 @@ RUN pip install "numpy<2.0" && \
     pip install "torch==2.6.0" "torchaudio==2.6.0" --extra-index-url https://download.pytorch.org/whl/cu124
 
 COPY requirements.txt .
-RUN pip install -r requirements.txt
+RUN pip install --ignore-installed blinker -r requirements.txt
 
 # Clone Wav2Lip and download checkpoints
 RUN git clone https://github.com/Rudrabha/Wav2Lip.git /app/Wav2Lip && \
