@@ -128,9 +128,9 @@ pip install --quiet "numpy<2.0"
 # Detect NVIDIA GPU — install CUDA-enabled PyTorch when possible
 $hasCuda = Test-Cmd "nvidia-smi"
 if ($hasCuda) {
-    Write-Host "==> NVIDIA GPU detected — installing PyTorch 2.6 with CUDA 12.1..."
+    Write-Host "==> NVIDIA GPU detected — installing PyTorch 2.6 with CUDA 12.4..."
     pip install --quiet "torch==2.6.0" "torchaudio==2.6.0" `
-        --index-url https://download.pytorch.org/whl/cu121
+        --extra-index-url https://download.pytorch.org/whl/cu124
 } else {
     Write-Host "==> No NVIDIA GPU detected — installing PyTorch 2.6 (CPU)..."
     pip install --quiet "torch==2.6.0" "torchaudio==2.6.0"

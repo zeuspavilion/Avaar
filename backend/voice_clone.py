@@ -13,8 +13,12 @@ First run: XTTS-v2 (~1.8 GB) is downloaded to
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING
+
+# Prevent interactive Coqui TOS prompt from hanging non-interactive server startup
+os.environ.setdefault("COQUI_TOS_AGREED", "1")
 
 import torch
 
@@ -42,22 +46,34 @@ SUPPORTED_LANGUAGES = {
 _tts_model: TTSType | None = None
 
 
+def _get_device() -> str:
+    if torch.cuda.is_available():
+        return "cuda"
+    if torch.backends.mps.is_available() and torch.backends.mps.is_built():
+        return "mps"
+    return "cpu"
+
+
 def get_tts_model() -> "TTSType":
     """Return the singleton XTTS-v2 model, loading it on first call."""
     global _tts_model
+    device = _get_device()
     if _tts_model is None:
         from TTS.api import TTS
 
-        if torch.cuda.is_available():
-            device = "cuda"
-        elif torch.backends.mps.is_available() and torch.backends.mps.is_built():
-            device = "mps"
-        else:
-            device = "cpu"
         print(f"[voice_clone] Loading XTTS-v2 on {device} …")
         _tts_model = TTS("tts_models/multilingual/multi-dataset/xtts_v2").to(device)
         print("[voice_clone] XTTS-v2 ready.")
+    elif device == "cuda":
+        _tts_model.to(device)
     return _tts_model
+
+
+def offload_tts_model() -> None:
+    """Move XTTS-v2 off GPU VRAM so Wav2Lip can use the full GPU memory."""
+    if _tts_model is not None and torch.cuda.is_available():
+        _tts_model.to("cpu")
+        torch.cuda.empty_cache()
 
 
 def clone_voice(

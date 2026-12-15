@@ -47,13 +47,15 @@ def sync_lips(
         video_path:     Source video containing the face.
         audio_path:     New synthesised speech WAV.
         output_path:    Destination for the lip-synced MP4.
-        resize_factor:  2 = half resolution (default, ~4x faster on CPU, still good quality).
-                        Use 1 for full resolution if you have a GPU.
+        resize_factor:  2 = half resolution (default, ~4x faster and fits in 4 GB VRAM).
+                        Automatically retries at 1 if face detection misses.
 
     Returns:
         output_path on success.
     """
     _check_setup()
+
+    temp_dir = output_path.parent / "wav2lip_temp"
 
     cmd = [
         sys.executable,               # venv Python
@@ -65,7 +67,10 @@ def sync_lips(
         "--pads", "0", "10", "0", "0",  # extra bottom padding for chin coverage
         "--resize_factor", str(resize_factor),
         "--nosmooth",                  # skip temporal smoothing for speed
-        "--wav2lip_batch_size", "64",  # process more frames per batch on CPU
+        "--face_det_batch_size", "8",  # fit in 4 GB VRAM alongside XTTS-v2
+        "--face_det_stride", "5",      # ~5x faster face detection
+        "--wav2lip_batch_size", "32",  # avoid WDDM shared-RAM spillover
+        "--temp_dir", str(temp_dir),   # per-job temp dir to prevent collisions
     ]
 
     result = subprocess.run(
@@ -77,13 +82,14 @@ def sync_lips(
     )
 
     if result.returncode != 0:
-        # Try fallback with resize_factor=2 if face wasn't detected
-        if resize_factor == 2 and "No face detected" in (result.stdout + result.stderr):
-            print("[lip_sync] Face not detected at resize_factor=2, retrying with 4…")
-            return sync_lips(video_path, audio_path, output_path, resize_factor=4)
-        if resize_factor == 1 and "No face detected" in (result.stdout + result.stderr):
-            print("[lip_sync] Face not detected at resize_factor=1, retrying with 2…")
-            return sync_lips(video_path, audio_path, output_path, resize_factor=2)
+        combined_output = result.stdout + result.stderr
+        if "Face not detected" in combined_output or "No face detected" in combined_output:
+            if resize_factor == 2:
+                print("[lip_sync] Face not detected at resize_factor=2, retrying with 1…")
+                return sync_lips(video_path, audio_path, output_path, resize_factor=1)
+            if resize_factor == 1:
+                print("[lip_sync] Face not detected at resize_factor=1, retrying with 4…")
+                return sync_lips(video_path, audio_path, output_path, resize_factor=4)
 
         raise RuntimeError(
             f"Wav2Lip failed (exit {result.returncode}):\n"

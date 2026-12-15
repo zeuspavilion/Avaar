@@ -13,6 +13,7 @@ dispatches it on the threadpool executor — correct for CPU/GPU-bound work.
 from __future__ import annotations
 
 import shutil
+import threading
 import uuid
 from pathlib import Path
 from typing import Any
@@ -40,6 +41,9 @@ app.add_middleware(
 # Values: { status, progress, message }
 jobs: dict[str, dict[str, Any]] = {}
 
+# Serialize GPU jobs so concurrent requests don't OOM a 4 GB GPU
+_gpu_lock = threading.Lock()
+
 JOBS_DIR = Path(__file__).parent / "jobs"
 JOBS_DIR.mkdir(exist_ok=True)
 
@@ -65,34 +69,39 @@ def _update(job_id: str, status: str, progress: int, message: str) -> None:
 
 def run_pipeline(job_id: str, job_dir: Path, text: str, language: str) -> None:
     """Full dubbing pipeline — runs in FastAPI's threadpool (not async)."""
-    try:
-        from lip_sync import sync_lips
-        from video_utils import check_min_audio_duration, extract_audio
-        from voice_clone import clone_voice
+    if _gpu_lock.locked():
+        _update(job_id, "queued", 0, "Waiting for GPU worker…")
 
-        input_video = job_dir / "input.mp4"
-        audio_wav = job_dir / "audio.wav"
-        speech_wav = job_dir / "speech.wav"
-        output_mp4 = job_dir / "output.mp4"
+    with _gpu_lock:
+        try:
+            from lip_sync import sync_lips
+            from video_utils import check_min_audio_duration, extract_audio
+            from voice_clone import clone_voice, offload_tts_model
 
-        # Step 1 — extract speaker audio
-        _update(job_id, "processing", 5, "Extracting audio from video")
-        extract_audio(input_video, audio_wav)
-        check_min_audio_duration(audio_wav, min_seconds=3.0)
+            input_video = job_dir / "input.mp4"
+            audio_wav = job_dir / "audio.wav"
+            speech_wav = job_dir / "speech.wav"
+            output_mp4 = job_dir / "output.mp4"
 
-        # Step 2 — clone voice & synthesise new speech
-        _update(job_id, "processing", 20, "Cloning voice with XTTS-v2 (GPU)")
-        clone_voice(audio_wav, text, language, speech_wav)
+            # Step 1 — extract speaker audio
+            _update(job_id, "processing", 5, "Extracting audio from video")
+            extract_audio(input_video, audio_wav)
+            check_min_audio_duration(audio_wav, min_seconds=3.0)
 
-        # Step 3 — lip sync
-        _update(job_id, "processing", 60, "Syncing lips with Wav2Lip (GPU)")
-        sync_lips(input_video, speech_wav, output_mp4)
+            # Step 2 — clone voice & synthesise new speech
+            _update(job_id, "processing", 20, "Cloning voice with XTTS-v2 (GPU)")
+            clone_voice(audio_wav, text, language, speech_wav)
+            offload_tts_model()
 
-        _update(job_id, "done", 100, "Complete — ready to download")
+            # Step 3 — lip sync
+            _update(job_id, "processing", 60, "Syncing lips with Wav2Lip (GPU)")
+            sync_lips(input_video, speech_wav, output_mp4)
 
-    except Exception as exc:
-        jobs[job_id] = {"status": "error", "progress": 0, "message": str(exc)}
-        print(f"[pipeline] Job {job_id} failed: {exc}")
+            _update(job_id, "done", 100, "Complete — ready to download")
+
+        except Exception as exc:
+            jobs[job_id] = {"status": "error", "progress": 0, "message": str(exc)}
+            print(f"[pipeline] Job {job_id} failed: {exc}")
 
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────

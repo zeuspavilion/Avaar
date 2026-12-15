@@ -8,7 +8,7 @@ import { ENTERPRISE_EMAIL } from "../lib/plans";
 export const metadata: Metadata = {
   title: "Pricing — Persona AI",
   description:
-    "One-time minute packs for AI avatar video: ₹4,999 for 500 minutes, ₹6,999 for 800 minutes, ₹14,999 for 1200 minutes. Enterprise plans on request.",
+    "One-time minute packs for AI avatar video: ₹2,499 for 500 minutes, ₹3,499 for 800 minutes, ₹7,499 for 1200 minutes. Enterprise plans on request.",
 };
 
 const FAQS = [
