@@ -12,6 +12,7 @@ dispatches it on the threadpool executor — correct for CPU/GPU-bound work.
 
 from __future__ import annotations
 
+import os
 import shutil
 import threading
 import uuid
@@ -27,9 +28,15 @@ from fastapi.responses import FileResponse, JSONResponse
 
 app = FastAPI(title="AI Video Dubbing API")
 
+_cors_origins = [
+    origin.strip()
+    for origin in os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=_cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
