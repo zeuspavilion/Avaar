@@ -1,0 +1,87 @@
+# Avaar — AI Video Dubbing
+
+A full-stack app that dubs talking-head style videos: you upload a clip, provide new dialogue, and the system clones the speaker's voice with **Coqui XTTS-v2**, then lip-syncs the face with **Wav2Lip**. The UI is a **Next.js** app; processing runs in a **FastAPI** Python backend.
+
+## Architecture
+
+| Layer | Stack | Default URL |
+|--------|--------|----------------|
+| Frontend | Next.js 16, React 19, Tailwind CSS 4 | [http://localhost:3000](http://localhost:3000) |
+| Backend | FastAPI, PyTorch, TTS, OpenCV, Wav2Lip | [http://localhost:8000](http://localhost:8000) |
+
+The frontend calls the backend at `http://localhost:8000` (see `app/page.tsx`). CORS is configured for `http://localhost:3000`.
+
+## Prerequisites
+
+- **Node.js** (for the Next.js app)
+- **Python 3** with `venv`
+- **ffmpeg** and **ffprobe** (required for video/audio I/O)
+
+  On macOS with Homebrew:
+
+  ```bash
+  brew install ffmpeg
+  ```
+
+- **GPU**: The backend is built around PyTorch; Apple Silicon can use MPS where supported. Heavy jobs (TTS + Wav2Lip) benefit from a capable GPU.
+
+## Backend setup
+
+One-time setup (creates `backend/venv`, installs Python dependencies, clones Wav2Lip, downloads checkpoints):
+
+```bash
+cd backend
+bash setup.sh
+```
+
+Start the API (always activate the venv first):
+
+```bash
+cd backend
+source venv/bin/activate
+uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+Health check: [http://localhost:8000/](http://localhost:8000/)
+
+Job artifacts are stored under `backend/jobs/<job_id>/`.
+
+## Frontend setup
+
+```bash
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). Ensure the backend is running before starting a dub job.
+
+### Scripts
+
+- `npm run dev` — development server
+- `npm run build` — production build
+- `npm run start` — serve production build
+- `npm run lint` — ESLint
+
+## API overview
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `POST` | `/process` | Multipart: `video` (file), `text` (script), `language` (optional, default `en`) |
+| `GET` | `/status/{job_id}` | Job status and progress |
+| `GET` | `/download/{job_id}` | Stream finished MP4 when ready |
+| `DELETE` | `/job/{job_id}` | Remove job directory and in-memory state |
+
+The pipeline: extract audio from the upload, voice clone and synthesize speech, Wav2Lip lip sync, then write `output.mp4`.
+
+## Changing the backend URL
+
+To point the UI at another host or port, edit `BACKEND_URL` in `app/page.tsx` (or refactor to an environment variable if you deploy).
+
+## License and third-party models
+
+This project integrates **Wav2Lip** and **Coqui TTS** / **XTTS-v2**. Respect their licenses and terms when redistributing weights or derived work.
+
+## Repository notes
+
+- `backend/setup.sh` documents pinned versions and mirror URLs for large downloads; re-run it if Wav2Lip or checkpoints are missing or incomplete.
+- The root `package.json` `name` field may differ from the folder name; it does not affect runtime behavior.

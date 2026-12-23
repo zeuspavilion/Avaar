@@ -1,0 +1,12 @@
+venv/
+__pycache__/
+*.pyc
+*.pyo
+jobs/
+Wav2Lip/*
+!Wav2Lip/inference.py
+.DS_Store
+*.mp4
+*.avi
+*.wav
+.env*
