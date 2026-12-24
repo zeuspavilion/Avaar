@@ -18,6 +18,7 @@ from pathlib import Path
 BACKEND_DIR = Path(__file__).parent.resolve()
 WAV2LIP_DIR = BACKEND_DIR / "Wav2Lip"
 CHECKPOINT = WAV2LIP_DIR / "checkpoints" / "wav2lip_gan.pth"
+CODEFORMER_CHECKPOINT = WAV2LIP_DIR / "checkpoints" / "codeformer.pth"
 INFERENCE_SCRIPT = WAV2LIP_DIR / "inference.py"
 
 
@@ -72,6 +73,9 @@ def sync_lips(
         "--wav2lip_batch_size", "32",  # avoid WDDM shared-RAM spillover
         "--temp_dir", str(temp_dir),   # per-job temp dir to prevent collisions
     ]
+
+    if CODEFORMER_CHECKPOINT.exists():
+        cmd.extend(["--codeformer_checkpoint", str(CODEFORMER_CHECKPOINT)])
 
     result = subprocess.run(
         cmd,

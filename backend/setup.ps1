@@ -129,11 +129,11 @@ pip install --quiet "numpy<2.0"
 $hasCuda = Test-Cmd "nvidia-smi"
 if ($hasCuda) {
     Write-Host "==> NVIDIA GPU detected — installing PyTorch 2.6 with CUDA 12.4..."
-    pip install --quiet "torch==2.6.0" "torchaudio==2.6.0" `
+    pip install --quiet "torch==2.6.0" "torchvision==0.21.0" "torchaudio==2.6.0" `
         --extra-index-url https://download.pytorch.org/whl/cu124
 } else {
     Write-Host "==> No NVIDIA GPU detected — installing PyTorch 2.6 (CPU)..."
-    pip install --quiet "torch==2.6.0" "torchaudio==2.6.0"
+    pip install --quiet "torch==2.6.0" "torchvision==0.21.0" "torchaudio==2.6.0"
 }
 
 Write-Host "==> Torch: $(python -c "import torch; print(torch.__version__, '| CUDA:', torch.cuda.is_available())" 2>&1)"
@@ -160,7 +160,9 @@ pip install --quiet `
     "aiofiles>=23.2.1" `
     "opencv-python>=4.8.0" `
     "face-alignment>=1.4.1" `
-    "gdown>=5.1.0"
+    "gdown>=5.1.0" `
+    "spandrel>=0.4.2" `
+    "spandrel-extra-arches>=0.2.0"
 
 Write-Host "==> All Python dependencies installed."
 

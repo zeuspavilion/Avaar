@@ -55,8 +55,8 @@ _gpu_lock = threading.Lock()
 JOBS_DIR = Path(__file__).parent / "jobs"
 JOBS_DIR.mkdir(exist_ok=True)
 
-MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_MB", "100")) * 1024 * 1024
-MAX_VIDEO_SECONDS = float(os.getenv("MAX_VIDEO_SECONDS", "180"))
+MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_MB", "250")) * 1024 * 1024
+MAX_VIDEO_SECONDS = float(os.getenv("MAX_VIDEO_SECONDS", "600"))
 MAX_TEXT_CHARS = int(os.getenv("MAX_TEXT_CHARS", "2500"))
 JOB_TTL_SECONDS = int(os.getenv("JOB_TTL_SECONDS", "3600"))
 

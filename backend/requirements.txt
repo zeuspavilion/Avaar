@@ -12,3 +12,5 @@ gdown>=5.1.0
 librosa>=0.10.0
 scipy>=1.11.0
 tqdm>=4.66.0
+spandrel>=0.4.2
+spandrel-extra-arches>=0.2.0

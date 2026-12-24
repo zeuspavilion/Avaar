@@ -40,7 +40,7 @@ def get_audio_duration(audio_path: Path) -> float:
 
 
 def check_min_audio_duration(
-    audio_path: Path, min_seconds: float = 3.0, max_seconds: float = 180.0
+    audio_path: Path, min_seconds: float = 3.0, max_seconds: float = 600.0
 ) -> None:
     """Raise ValueError if reference audio is too short or exceeds MVP duration limit."""
     duration = get_audio_duration(audio_path)
