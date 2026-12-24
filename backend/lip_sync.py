@@ -10,6 +10,7 @@ relative imports and temp-file paths to resolve correctly.
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -74,7 +75,7 @@ def sync_lips(
         "--temp_dir", str(temp_dir),   # per-job temp dir to prevent collisions
     ]
 
-    if CODEFORMER_CHECKPOINT.exists():
+    if os.getenv("ENABLE_CODEFORMER", "0") == "1" and CODEFORMER_CHECKPOINT.exists():
         cmd.extend(["--codeformer_checkpoint", str(CODEFORMER_CHECKPOINT)])
 
     result = subprocess.run(
