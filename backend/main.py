@@ -78,7 +78,9 @@ def _cleanup_expired_jobs() -> None:
 
 @app.on_event("startup")
 def preload_tts() -> None:
-    """Load XTTS-v2 into GPU memory at server start (downloads model if needed)."""
+    """Load XTTS-v2 into GPU memory at server start when VOICE_ENGINE=xtts."""
+    if os.getenv("VOICE_ENGINE", "xtts").lower() != "xtts":
+        return
     try:
         from voice_clone import get_tts_model
         get_tts_model()

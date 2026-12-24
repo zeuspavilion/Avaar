@@ -76,6 +76,36 @@ def offload_tts_model() -> None:
         torch.cuda.empty_cache()
 
 
+def _clone_voice_fish(
+    reference_audio: Path,
+    text: str,
+    output_path: Path,
+) -> Path:
+    """Synthesise speech via a running Fish Speech 1.5 API server."""
+    import base64
+    import urllib.request
+    import json
+
+    fish_url = os.getenv("FISH_API_URL", "http://127.0.0.1:8080/v1/tts")
+    audio_b64 = base64.b64encode(reference_audio.read_bytes()).decode("ascii")
+    payload = json.dumps({
+        "text": text,
+        "references": [{"audio": audio_b64, "text": ""}],
+        "format": "wav",
+        "streaming": False,
+    }).encode("utf-8")
+
+    req = urllib.request.Request(
+        fish_url,
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=600) as resp:
+        output_path.write_bytes(resp.read())
+    return output_path
+
+
 def clone_voice(
     reference_audio: Path,
     text: str,
@@ -84,15 +114,12 @@ def clone_voice(
 ) -> Path:
     """Generate speech that mimics the speaker in reference_audio.
 
-    Args:
-        reference_audio: WAV file extracted from the original video (>=3 s).
-        text:            New script to synthesise.
-        language:        ISO 639-1 code — must be in SUPPORTED_LANGUAGES.
-        output_path:     Destination WAV file path.
-
-    Returns:
-        output_path on success.
+    Uses VOICE_ENGINE=fish (Fish Speech 1.5) when configured, otherwise XTTS-v2.
     """
+    engine = os.getenv("VOICE_ENGINE", "xtts").lower()
+    if engine == "fish":
+        return _clone_voice_fish(reference_audio, text, output_path)
+
     if language not in SUPPORTED_LANGUAGES:
         raise ValueError(
             f"Language '{language}' is not supported by XTTS-v2. "

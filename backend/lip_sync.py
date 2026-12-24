@@ -36,6 +36,62 @@ def _check_setup() -> None:
         )
 
 
+def _sync_lips_musetalk(
+    video_path: Path,
+    audio_path: Path,
+    output_path: Path,
+) -> Path:
+    """Run MuseTalk 1.5 in its isolated venv for sharp 256x256 lip sync."""
+    import shutil
+
+    musetalk_dir = Path(os.getenv("MUSETALK_DIR", "/content/MuseTalk")).resolve()
+    musetalk_python = os.getenv(
+        "MUSETALK_PYTHON", "/content/musetalk_venv/bin/python"
+    )
+    if not musetalk_dir.exists():
+        raise RuntimeError(f"MuseTalk directory not found at {musetalk_dir}")
+
+    work_dir = output_path.parent / "musetalk_temp"
+    result_dir = work_dir / "results"
+    work_dir.mkdir(parents=True, exist_ok=True)
+    result_dir.mkdir(parents=True, exist_ok=True)
+
+    config_path = work_dir / "inference.yaml"
+    config_path.write_text(
+        "task_0:\n"
+        f'  video_path: "{video_path.resolve()}"\n'
+        f'  audio_path: "{audio_path.resolve()}"\n'
+        '  result_name: "output.mp4"\n',
+        encoding="utf-8",
+    )
+
+    cmd = [
+        musetalk_python,
+        "-m", "scripts.inference",
+        "--inference_config", str(config_path),
+        "--result_dir", str(result_dir),
+        "--unet_model_path", "models/musetalkV15/unet.pth",
+        "--unet_config", "models/musetalkV15/musetalk.json",
+        "--version", "v15",
+        "--use_float16",
+    ]
+    result = subprocess.run(
+        cmd, cwd=str(musetalk_dir), capture_output=True, text=True, timeout=3600
+    )
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"MuseTalk failed (exit {result.returncode}):\n"
+            f"STDOUT: {result.stdout[-2000:]}\n"
+            f"STDERR: {result.stderr[-2000:]}"
+        )
+
+    candidates = list(result_dir.rglob("*.mp4"))
+    if not candidates:
+        raise RuntimeError("MuseTalk finished without producing an output MP4.")
+    shutil.move(str(candidates[0]), str(output_path))
+    return output_path
+
+
 def sync_lips(
     video_path: Path,
     audio_path: Path,
@@ -43,18 +99,11 @@ def sync_lips(
     resize_factor: int = 2,
 ) -> Path:
     """
-    Run Wav2Lip GAN to sync the speaker's lips in video_path with audio_path.
-
-    Args:
-        video_path:     Source video containing the face.
-        audio_path:     New synthesised speech WAV.
-        output_path:    Destination for the lip-synced MP4.
-        resize_factor:  2 = half resolution (default, ~4x faster and fits in 4 GB VRAM).
-                        Automatically retries at 1 if face detection misses.
-
-    Returns:
-        output_path on success.
+    Run lip sync (Wav2Lip by default, or MuseTalk 1.5 when LIP_SYNC_ENGINE=musetalk).
     """
+    if os.getenv("LIP_SYNC_ENGINE", "wav2lip").lower() == "musetalk":
+        return _sync_lips_musetalk(video_path, audio_path, output_path)
+
     _check_setup()
 
     temp_dir = output_path.parent / "wav2lip_temp"
