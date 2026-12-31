@@ -82,7 +82,9 @@ JOB_TTL_SECONDS = int(os.getenv("JOB_TTL_SECONDS", "3600"))
 @app.function(
     image=image,
     gpu="T4",  # Change to "L4" for ~2x faster rendering
-    timeout=1800,
+    timeout=600,
+    scaledown_window=30,
+    max_containers=2,
     volumes={
         "/root/.local/share/tts": tts_volume,
         "/data/jobs": jobs_volume,
