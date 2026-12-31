@@ -65,6 +65,10 @@ image = (
         str(BACKEND_DIR / "Wav2Lip" / "inference.py"),
         remote_path="/app/Wav2Lip/inference.py",
     )
+    .add_local_file(
+        str(BACKEND_DIR / "patches" / "audio.py"),
+        remote_path="/app/Wav2Lip/audio.py",
+    )
     .add_local_file(str(BACKEND_DIR / "voice_clone.py"), remote_path="/app/voice_clone.py")
     .add_local_file(str(BACKEND_DIR / "lip_sync.py"), remote_path="/app/lip_sync.py")
     .add_local_file(str(BACKEND_DIR / "video_utils.py"), remote_path="/app/video_utils.py")
