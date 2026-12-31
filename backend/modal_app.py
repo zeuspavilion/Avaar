@@ -12,8 +12,6 @@ Deploy:
   modal deploy backend/modal_app.py
 """
 
-from __future__ import annotations
-
 import os
 import shutil
 import time
