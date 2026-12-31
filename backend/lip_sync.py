@@ -132,6 +132,8 @@ def sync_lips(
         cwd=str(WAV2LIP_DIR),   # mandatory — Wav2Lip uses relative imports
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=3600,           # 1-hour limit — CPU inference on long clips is slow
     )
 

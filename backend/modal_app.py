@@ -60,7 +60,13 @@ image = (
         'curl -L --retry 5 -o /app/Wav2Lip/checkpoints/wav2lip_gan.pth "https://huggingface.co/Nekochu/Wav2Lip/resolve/main/wav2lip_gan.pth"',
         'curl -L --retry 5 -o /app/Wav2Lip/face_detection/detection/sfd/s3fd.pth "https://www.adrianbulat.com/downloads/python-fan/s3fd-619a316812.pth"',
     )
-    .env({"COQUI_TOS_AGREED": "1", "PYTHONUNBUFFERED": "1"})
+    .env({
+        "COQUI_TOS_AGREED": "1",
+        "PYTHONUNBUFFERED": "1",
+        "PYTHONUTF8": "1",
+        "LANG": "C.UTF-8",
+        "LC_ALL": "C.UTF-8",
+    })
     .add_local_file(
         str(BACKEND_DIR / "Wav2Lip" / "inference.py"),
         remote_path="/app/Wav2Lip/inference.py",
