@@ -158,8 +158,8 @@ export default function PlanView() {
       <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-ink-800 bg-ink-900/40 p-6 sm:flex-row sm:items-center">
         <Building2 className="h-5 w-5 shrink-0 text-ink-400" />
         <p className="flex-1 font-inter text-sm text-ink-300">
-          Need more than 1200 minutes, multiple personas per seat, or API access?
-          That&apos;s the enterprise tier.
+          Need more than 1200 minutes, or extra saved personas? That&apos;s the
+          enterprise tier.
         </p>
         <a
           href={`mailto:${ENTERPRISE_EMAIL}?subject=Persona%20AI%20enterprise%20enquiry`}

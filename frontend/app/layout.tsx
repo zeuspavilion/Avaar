@@ -1,18 +1,15 @@
+// Made by Abhishek Sajeev Nair
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+
 import "./globals.css";
 import { SessionProvider } from "./lib/session";
-
-const inter = Inter({
-  variable: "--font-inter-google",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
+import DevMark from "./components/DevMark";
 
 export const metadata: Metadata = {
-  title: "Persona AI — India's only AI Avatar Studio | by Abhishek Nair",
+  title: "Persona AI — India's only AI Avatar Studio | by Abhishek & Zia",
   description:
-    "Persona AI turns one recording of you into an unlimited AI avatar. Clone your voice, re-script your video, and publish in 12 languages. Built in India by Abhishek Nair.",
+    "Persona AI turns one recording of you into an unlimited AI avatar. Clone your voice, re-script your video, and publish in 12 languages. Built in India by Abhishek & Zia.",
+  authors: [{ name: "Abhishek Sajeev Nair" }],
 };
 
 export default function RootLayout({
@@ -21,7 +18,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} h-full antialiased`}>
+    <html lang="en" className={`h-full antialiased`}>
       <head>
         {/* Display face for the wordmark + headings (spec'd font, hosted CDN) */}
         <link
@@ -35,7 +32,10 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col bg-ink-950">
         <SessionProvider>{children}</SessionProvider>
+        {process.env.NODE_ENV === "development" && <DevMark />}
+
       </body>
     </html>
   );
 }
+

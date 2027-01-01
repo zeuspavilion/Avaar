@@ -168,7 +168,7 @@ export default function RegisterForm() {
         <button
           type="submit"
           disabled={busy}
-          className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-accent py-4 font-inter text-xs font-semibold uppercase tracking-widest text-white transition-colors hover:bg-accent-bright disabled:opacity-60"
+          className="btn-shine mt-2 flex items-center justify-center gap-2 rounded-xl bg-accent py-4 font-inter text-xs font-semibold uppercase tracking-widest text-white hover:bg-accent-bright disabled:opacity-60"
         >
           {busy && <Loader2 className="h-4 w-4 animate-spin" />}
           Create account

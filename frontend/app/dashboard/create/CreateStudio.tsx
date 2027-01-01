@@ -39,16 +39,49 @@ function estimateMinutes(script: string): number {
 export default function CreateStudio() {
   const { user, addRender, updateRender } = useSession();
 
+  const storageKey = "avaar.avatars.v1." + user?.email;
+  type Avatar = { key: string; name: string };
+  const [avatars, setAvatars] = useState<Avatar[]>([]);
+  const [selected, selectAvatar] = useState("");
+  const [saveAvatar, setSaveAvatar] = useState(false);
+  const [name, setName] = useState("");
+  const [avatarNotice, setAvatarNotice] = useState("");
+  useEffect(() => {
+    selectAvatar("");
+    try {
+      const list = JSON.parse(localStorage.getItem(storageKey) || "[]");
+      setAvatars(Array.isArray(list) ? list : []);
+    } catch { setAvatars([]); }
+  }, [storageKey]);
+  const remember = useCallback((list: Avatar[]) => {
+    setAvatars(list);
+    try { localStorage.setItem(storageKey, JSON.stringify(list)); }
+    catch { setAvatarNotice("Browser storage unavailable. Keep this page open to reuse the avatar."); }
+  }, [storageKey]);
+  async function removeAvatar() {
+    if (!selected || !window.confirm("Delete this saved recording and its face and voice data? Finished videos will remain.")) return;
+    const data = new FormData();
+    data.append("avatar_key",selected);
+    try {
+      const response = await fetch(BACKEND_URL + "/avatar/remove", {method:"POST",body:data});
+      if (!response.ok) throw new Error();
+      remember(avatars.filter(a => a.key !== selected));
+      selectAvatar("");
+      setAvatarNotice("Saved avatar removed.");
+    } catch { setAvatarNotice("Could not remove avatar. Check for active renders."); }
+  }
   const [file, setFile] = useState<File | null>(null);
   const [duration, setDuration] = useState<number | null>(null);
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
+  const [quality, setQuality] = useState("ultra");
+  const [voiceMode, setVoiceMode] = useState("v5");
   const [language, setLanguage] = useState("en");
   const [jobId, setJobId] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [errorMsg, setErrorMsg] = useState("");
 
-  // Read the clip's real duration so the 5-minute rule can be enforced visibly.
+  // Read the clip's real duration to validate the minimum reference length.
   useEffect(() => {
     if (!file) {
       setDuration(null);
@@ -72,15 +105,21 @@ export default function CreateStudio() {
   const estimated = estimateMinutes(text);
 
   const handleSubmit = useCallback(async () => {
-    if (!file || !text.trim()) return;
+    if ((!file && !selected) || !text.trim()) return;
 
     setPhase("uploading");
     setErrorMsg("");
 
     const formData = new FormData();
-    formData.append("video", file);
+    if (selected) formData.append("avatar_key",selected);
+    else if (file) {
+      formData.append("video",file);
+      if (saveAvatar) formData.append("save_avatar","true");
+    }
     formData.append("text", text.trim());
     formData.append("language", language);
+    formData.append("mode", quality);
+    if (language === "en") formData.append("voice_mode", voiceMode);
 
     try {
       const res = await fetch(`${BACKEND_URL}/process`, {
@@ -96,7 +135,14 @@ export default function CreateStudio() {
         );
       }
 
-      const data = (await res.json()) as { job_id: string };
+      const data = (await res.json()) as { job_id: string; avatar_key?: string };
+      if (saveAvatar && !selected && data.avatar_key) {
+        remember([...avatars,{key:data.avatar_key,name:name.trim() || file?.name || "My presenter"}]);
+        selectAvatar(data.avatar_key);
+        setSaveAvatar(false);
+        setFile(null);
+        setName("");
+      }
       setJobId(data.job_id);
       setPhase("processing");
 
@@ -116,7 +162,7 @@ export default function CreateStudio() {
       setErrorMsg(msg);
       setPhase("error");
     }
-  }, [file, text, language, title, estimated, addRender]);
+  }, [file, text, language, quality, title, estimated, addRender, selected, saveAvatar, avatars, name, remember]);
 
   const handleReset = useCallback(() => {
     setFile(null);
@@ -175,7 +221,9 @@ export default function CreateStudio() {
 
   const outOfMinutes = remaining <= 0;
   const canSubmit =
-    file !== null && text.trim().length > 0 && !outOfMinutes && phase === "idle";
+    (!!selected || (file !== null && (saveAvatar
+      ? duration !== null && duration >= 59.95 && duration <= 300.05
+      : duration === null || duration >= 3))) && text.trim().length > 0 && !outOfMinutes && phase === "idle";
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -227,15 +275,42 @@ export default function CreateStudio() {
                     1
                   </span>
                   <h2 className="font-inter text-sm font-semibold uppercase tracking-widest text-white">
-                    Upload your recording
+                    Choose your presenter
                   </h2>
                 </div>
                 <div className="mt-6">
-                  <VideoUpload
-                    file={file}
-                    duration={duration}
-                    onFileChange={setFile}
-                  />
+                  <label className="block text-sm text-ink-200">
+                    Recording
+                    <select className="mt-2 w-full rounded-xl border border-ink-700 bg-black p-3 text-white"
+                      value={selected} disabled={phase !== "idle"}
+                      onChange={e => { selectAvatar(e.target.value); setAvatarNotice(""); }}>
+                      <option value="">Upload a new recording</option>
+                      {avatars.map(a => <option key={a.key} value={a.key}>{a.name}</option>)}
+                    </select>
+                  </label>
+                  {selected ? (
+                    <div className="mt-4 space-y-3 text-sm text-ink-300">
+                      <p>Ready for a new script. Ultra Quality reuses prepared face data and keeps the movements in the recording.</p>
+                      <button type="button" disabled={phase !== "idle"} className="text-red-300 underline" onClick={removeAvatar}>Delete saved avatar</button>
+                    </div>
+                  ) : (
+                    <div className="mt-4 space-y-4">
+                      <VideoUpload file={file} duration={duration} onFileChange={setFile} />
+                      <label className="flex items-start gap-3 text-sm text-white">
+                        <input type="checkbox" className="mt-1" checked={saveAvatar} disabled={phase !== "idle"}
+                          onChange={e => setSaveAvatar(e.target.checked)} />
+                        Save my avatar on this computer for future scripts
+                      </label>
+                      {saveAvatar && <>
+                        <input aria-label="Avatar name" className="w-full rounded-xl border border-ink-700 bg-black p-3 text-white"
+                          placeholder="Presenter name" value={name} maxLength={60} onChange={e => setName(e.target.value)} />
+                        <p className="text-sm text-ink-300">Use 1–5 minutes of authorised footage. When you render, the app stores the recording and derived face and voice data locally. This browser profile holds the access key. Use a private device.</p>
+                        {duration !== null && (duration < 59.95 || duration > 300.05) &&
+                          <p role="alert" className="text-sm text-amber-300">Choose a 1–5 minute video or turn off saving for a single render.</p>}
+                      </>}
+                    </div>
+                  )}
+                  {avatarNotice && <p role="status" className="mt-3 text-sm text-ink-300">{avatarNotice}</p>}
                 </div>
               </section>
 
@@ -295,6 +370,26 @@ export default function CreateStudio() {
                         </option>
                       ))}
                     </select>
+                  </label>
+                  {language === "en" && (
+                    <label className="flex flex-col gap-2 text-sm text-white">
+                      English voice
+                      <select className="rounded-xl border border-ink-700 bg-black px-4 py-3" value={voiceMode} onChange={e => setVoiceMode(e.target.value)}>
+                        <option value="v5">V5 · Voice match</option>
+                        <option value="direct">Direct · Single take</option>
+                      </select>
+                      <span className="font-inter text-xs text-ink-500">
+                        Direct uses the original recording for a faster take. Video quality stays the same.
+                      </span>
+                    </label>
+                  )}
+                  <label className="flex flex-col gap-2 text-sm text-white">
+                    Render quality
+                    <select className="rounded-xl border border-ink-700 bg-black px-4 py-3" value={quality} onChange={e => setQuality(e.target.value)}>
+                      <option value="preview">Fast Preview</option>
+                      <option value="balanced">Balanced</option>
+                      <option value="ultra">Ultra Quality</option>
+                    </select>
                     <span className="font-inter text-xs text-ink-500">
                       Your cloned voice speaks the chosen language — write the
                       script in that language too.
@@ -320,6 +415,11 @@ export default function CreateStudio() {
             <ProcessingStatus
               jobId={jobId}
               backendUrl={BACKEND_URL}
+              onCancelled={() => {
+                updateRender(jobId, { status: "cancelled" });
+                setJobId(null);
+                setPhase("idle");
+              }}
               onDone={onDone}
               onError={onError}
             />

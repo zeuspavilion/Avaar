@@ -10,10 +10,12 @@ import Reviews from "./components/site/Reviews";
 import PricingSection from "./components/site/PricingSection";
 import Founder from "./components/site/Founder";
 import Footer from "./components/site/Footer";
+import ScrollProgress from "./components/site/ScrollProgress";
 
 export default function Home() {
   return (
     <>
+      <ScrollProgress />
       <Hero />
       <Explainer />
       <HowItWorks />
@@ -25,7 +27,7 @@ export default function Home() {
       <Founder />
 
       {/* Closing CTA */}
-      <section className="relative overflow-hidden bg-ink-900 py-24 sm:py-32">
+      <section className="relative overflow-hidden bg-ink-900 py-16 sm:py-24 lg:py-32">
         <div className="grid-bg pointer-events-none absolute inset-0 opacity-40 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
         <div className="relative mx-auto max-w-4xl px-6 text-center sm:px-10">
           <h2 className="font-podium text-[clamp(2.2rem,7vw,5rem)] uppercase leading-[0.92] tracking-tight text-white">

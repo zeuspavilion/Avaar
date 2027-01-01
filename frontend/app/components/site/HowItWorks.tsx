@@ -8,14 +8,14 @@ const STEPS = [
     n: "01",
     icon: FileVideo,
     title: "Upload one recording",
-    body: "Five minutes or more of you talking to camera. Plain background, even lighting, clean audio. This is the only time you ever have to be on set.",
-    detail: "MP4 · 5–15 min recommended",
+    body: "Record one clear voice in a steady shot with soft light. Include enough footage to cover the new script.",
+    detail: "MP4 with clear speech",
   },
   {
     n: "02",
     icon: MessageSquareText,
     title: "Write the new script",
-    body: "Type what your avatar should say and pick the output language. No re-recording, no voice artist, no studio booking — just the words you want delivered.",
+    body: "Type what your avatar should say and pick the output language. Write the script in that language yourself — the app does not translate. No re-recording, no voice artist, no studio booking.",
     detail: "12 languages supported",
   },
   {
@@ -23,14 +23,14 @@ const STEPS = [
     icon: Cpu,
     title: "The pipeline runs",
     body: "Audio is extracted, your voice is cloned, the new speech is synthesised, and every frame's mouth region is re-animated to match it. Live progress the whole way.",
-    detail: "≈ 3–8 min on GPU",
+    detail: "Minutes on GPU, one job at a time",
   },
   {
     n: "04",
     icon: Download,
     title: "Download and publish",
-    body: "A finished 1080p MP4, no watermark, ready for YouTube, Instagram, your LMS, or a client deliverable. Generate the next one in a minute.",
-    detail: "1080p MP4 · no watermark",
+    body: "A finished MP4 at your recording's resolution and frame rate, no watermark, ready for YouTube, Instagram, your LMS, or a client deliverable.",
+    detail: "MP4 · no watermark",
   },
 ];
 
@@ -38,14 +38,14 @@ const STEPS = [
 const NODES = [
   { x: 40, label: "Your video", sub: "input.mp4", tone: "in" },
   { x: 250, label: "Audio extract", sub: "ffmpeg → wav", tone: "proc" },
-  { x: 460, label: "Voice clone", sub: "XTTS-v2", tone: "proc" },
-  { x: 670, label: "Lip sync", sub: "Wav2Lip GAN", tone: "proc" },
+  { x: 460, label: "Voice clone", sub: "Fish Speech / XTTS-v2", tone: "proc" },
+  { x: 670, label: "Lip sync", sub: "MuseTalk 1.5", tone: "proc" },
   { x: 880, label: "Your avatar", sub: "output.mp4", tone: "out" },
 ];
 
 function PipelineDiagram() {
   return (
-    <div className="max-w-full overflow-x-auto rounded-2xl border border-ink-800 bg-ink-900/60 p-6 sm:p-10">
+    <div className="scrollbar-none max-w-full overflow-x-auto rounded-2xl border border-ink-800 bg-ink-900/60 p-6 sm:p-10">
       <svg
         viewBox="0 0 1060 300"
         className="h-auto w-full min-w-[860px]"
@@ -182,7 +182,7 @@ function PipelineDiagram() {
 
 export default function HowItWorks() {
   return (
-    <section id="how-it-works" className="bg-ink-900 py-24 sm:py-32">
+    <section id="how-it-works" className="bg-ink-900 py-16 sm:py-24 lg:py-32">
       <div className="mx-auto max-w-7xl px-6 sm:px-10 lg:px-16">
         <Reveal>
           <div className="flex items-center gap-3">
@@ -211,12 +211,12 @@ export default function HowItWorks() {
         <div className="mt-16 grid gap-px overflow-hidden rounded-2xl border border-ink-800 bg-ink-800 lg:grid-cols-4">
           {STEPS.map((step, i) => (
             <Reveal key={step.n} delay={i * 90} className="bg-ink-900">
-              <div className="group h-full p-8">
+              <div className="hover-lift group h-full p-8">
                 <div className="flex items-center justify-between">
-                  <span className="font-podium text-4xl text-ink-700 transition-colors group-hover:text-accent/60">
+                  <span className="font-podium text-4xl text-ink-700 transition-colors duration-500 group-hover:text-accent/70">
                     {step.n}
                   </span>
-                  <step.icon className="h-5 w-5 text-accent-bright" />
+                  <step.icon className="h-5 w-5 text-accent-bright transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-rotate-6 group-hover:scale-110" />
                 </div>
                 <h3 className="mt-6 font-inter text-base font-semibold text-white">
                   {step.title}

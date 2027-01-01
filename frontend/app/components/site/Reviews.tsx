@@ -50,11 +50,11 @@ const REVIEWS = [
   },
   {
     quote:
-      "I was sceptical about the five-minute upload rule until I ignored it and uploaded ninety seconds. The result was rough. Re-recorded twelve clean minutes on a white wall and the difference was night and day — follow the guidelines.",
+      "I was sceptical about the recording rules until I ignored them and uploaded ninety seconds. The result was rough. Re-recorded a clean five-minute take on a white wall and the difference was night and day — follow the guidelines.",
     name: "Arjun Pillai",
     role: "Independent educator",
     stars: 4,
-    metric: "12 min upload",
+    metric: "5 min upload",
   },
 ];
 
@@ -62,7 +62,7 @@ const HEADLINE_STATS = [
   { value: "4.8", label: "Average rating", sub: "across early-access users" },
   { value: "70%", label: "Less production time", sub: "reported by agency users" },
   { value: "12", label: "Languages shipped", sub: "in every plan" },
-  { value: "1080p", label: "Export quality", sub: "no watermark, ever" },
+  { value: "MP4", label: "Export format", sub: "source resolution, no watermark" },
 ];
 
 function Stars({ count }: { count: number }) {
@@ -82,7 +82,7 @@ function Stars({ count }: { count: number }) {
 
 export default function Reviews() {
   return (
-    <section id="reviews" className="relative bg-ink-950 py-24 sm:py-32">
+    <section id="reviews" className="relative bg-ink-950 py-16 sm:py-24 lg:py-32">
       <div className="mx-auto max-w-7xl px-6 sm:px-10 lg:px-16">
         <Reveal>
           <div className="flex items-center gap-3">
@@ -120,7 +120,7 @@ export default function Reviews() {
         <div className="mt-8 grid gap-6 lg:grid-cols-3">
           {REVIEWS.map((review, i) => (
             <Reveal key={review.name} delay={(i % 3) * 90} className="min-w-0">
-              <figure className="flex h-full flex-col rounded-2xl border border-ink-800 bg-ink-900/60 p-6 transition-colors hover:border-ink-700 sm:p-8">
+              <figure className="hover-lift flex h-full flex-col rounded-2xl border border-ink-800 bg-ink-900/60 p-6 sm:p-8">
                 <div className="flex items-center justify-between">
                   <Stars count={review.stars} />
                   <Quote className="h-5 w-5 text-ink-700" />

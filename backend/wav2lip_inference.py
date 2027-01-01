@@ -50,17 +50,6 @@ parser.add_argument('--rotate', default=False, action='store_true',
 parser.add_argument('--nosmooth', default=False, action='store_true',
 					help='Prevent smoothing face detections over a short temporal window')
 
-parser.add_argument('--face_det_stride', type=int, default=5,
-					help='Run face detection every N frames and reuse/smooth boxes in between')
-
-parser.add_argument('--temp_dir', type=str, default='temp',
-					help='Per-job temporary directory to avoid concurrent write collisions')
-
-parser.add_argument('--codeformer_checkpoint', type=str, default='',
-					help='Optional path to codeformer.pth for face restoration')
-parser.add_argument('--codeformer_fidelity', type=float, default=0.7,
-					help='CodeFormer fidelity weight (0=max quality, 1=max identity)')
-
 args = parser.parse_args()
 args.img_size = 96
 
@@ -81,15 +70,12 @@ def face_detect(images):
 											flip_input=False, device=device)
 
 	batch_size = args.face_det_batch_size
-	stride = max(1, args.face_det_stride)
-	sampled_indices = list(range(0, len(images), stride))
-	sampled_images = [images[i] for i in sampled_indices]
 	
 	while 1:
 		predictions = []
 		try:
-			for i in tqdm(range(0, len(sampled_images), batch_size)):
-				predictions.extend(detector.get_detections_for_batch(np.array(sampled_images[i:i + batch_size])))
+			for i in tqdm(range(0, len(images), batch_size)):
+				predictions.extend(detector.get_detections_for_batch(np.array(images[i:i + batch_size])))
 		except RuntimeError:
 			if batch_size == 1: 
 				raise RuntimeError('Image too big to run face detection on GPU. Please use the --resize_factor argument')
@@ -98,47 +84,26 @@ def face_detect(images):
 			continue
 		break
 
-	results = [None] * len(images)
+	results = []
 	pady1, pady2, padx1, padx2 = args.pads
-	found_any = False
-	for s_idx, rect in zip(sampled_indices, predictions):
+	for rect, image in zip(predictions, images):
 		if rect is None:
-			continue
+			cv2.imwrite('temp/faulty_frame.jpg', image) # check this frame where the face was not detected.
+			raise ValueError('Face not detected! Ensure the video contains a face in all the frames.')
 
-		found_any = True
-		image = images[s_idx]
 		y1 = max(0, rect[1] - pady1)
 		y2 = min(image.shape[0], rect[3] + pady2)
 		x1 = max(0, rect[0] - padx1)
 		x2 = min(image.shape[1], rect[2] + padx2)
-		box = [x1, y1, x2, y2]
-		for offset in range(stride):
-			if s_idx + offset < len(images):
-				results[s_idx + offset] = box
+		
+		results.append([x1, y1, x2, y2])
 
-	if not found_any:
-		os.makedirs(args.temp_dir, exist_ok=True)
-		cv2.imwrite(os.path.join(args.temp_dir, 'faulty_frame.jpg'), images[0])
-		raise ValueError('Face not detected! Ensure the video contains a face in all the frames.')
-
-	# Smooth only valid boxes; keep None entries as (-1, -1, -1, -1) so those frames pass through untouched
-	valid_indices = [i for i, b in enumerate(results) if b is not None]
-	if not args.nosmooth and len(valid_indices) > 0:
-		valid_boxes = get_smoothened_boxes(np.array([results[i] for i in valid_indices]), T=5)
-		for idx, box in zip(valid_indices, valid_boxes):
-			results[idx] = box.tolist()
-
-	final_results = []
-	dummy_face = np.zeros((args.img_size, args.img_size, 3), dtype=np.uint8)
-	for image, box in zip(images, results):
-		if box is None:
-			final_results.append([dummy_face, (-1, -1, -1, -1)])
-		else:
-			x1, y1, x2, y2 = [int(v) for v in box]
-			final_results.append([image[y1:y2, x1:x2], (y1, y2, x1, x2)])
+	boxes = np.array(results)
+	if not args.nosmooth: boxes = get_smoothened_boxes(boxes, T=5)
+	results = [[image[y1: y2, x1:x2], (y1, y2, x1, x2)] for image, (x1, y1, x2, y2) in zip(images, boxes)]
 
 	del detector
-	return final_results
+	return results 
 
 def datagen(frames, mels):
 	img_batch, mel_batch, frame_batch, coords_batch = [], [], [], []
@@ -213,41 +178,6 @@ def load_model(path):
 	model = model.to(device)
 	return model.eval()
 
-def load_codeformer(path):
-	if not path or not os.path.isfile(path):
-		return None
-	import spandrel
-	import spandrel_extra_arches
-	spandrel.MAIN_REGISTRY.add(*spandrel_extra_arches.EXTRA_REGISTRY)
-	descriptor = spandrel.ModelLoader().load_from_file(path)
-	print("Load CodeFormer from: {}".format(path))
-	return descriptor.to(device).eval()
-
-
-def enhance_face_codeformer(cf_model, bgr_face):
-	"""Restore a BGR face crop using CodeFormer (512x512) and return BGR uint8."""
-	rgb = cv2.cvtColor(bgr_face, cv2.COLOR_BGR2RGB)
-	resized = cv2.resize(rgb, (512, 512), interpolation=cv2.INTER_CUBIC)
-	tensor = torch.from_numpy(resized).permute(2, 0, 1).unsqueeze(0).float().to(device) / 255.0
-	with torch.no_grad():
-		out = cf_model(tensor)
-	out_np = (out.squeeze(0).clamp(0.0, 1.0).permute(1, 2, 0).cpu().numpy() * 255.0).astype(np.uint8)
-	return cv2.cvtColor(out_np, cv2.COLOR_RGB2BGR)
-
-
-def blend_face(frame, face_bgr, y1, y2, x1, x2):
-	"""Feather-blend restored face back into frame to avoid square box seams."""
-	h, w = y2 - y1, x2 - x1
-	resized = cv2.resize(face_bgr, (w, h), interpolation=cv2.INTER_LANCZOS4)
-	mask = np.zeros((h, w), dtype=np.float32)
-	cv2.ellipse(mask, (w // 2, h // 2), (max(1, int(w * 0.45)), max(1, int(h * 0.45))), 0, 0, 360, 1.0, -1)
-	k = max(3, (min(h, w) // 8) | 1)
-	mask = cv2.GaussianBlur(mask, (k, k), 0)[..., None]
-	roi = frame[y1:y2, x1:x2].astype(np.float32)
-	blended = resized.astype(np.float32) * mask + roi * (1.0 - mask)
-	frame[y1:y2, x1:x2] = blended.astype(np.uint8)
-
-
 def main():
 	if not os.path.isfile(args.face):
 		raise ValueError('--face argument must be a valid path to video/image file')
@@ -286,10 +216,10 @@ def main():
 
 	if not args.audio.endswith('.wav'):
 		print('Extracting raw audio...')
-		os.makedirs(args.temp_dir, exist_ok=True)
-		temp_wav = os.path.join(args.temp_dir, 'temp.wav')
-		subprocess.check_call(['ffmpeg', '-y', '-i', args.audio, '-strict', '-2', temp_wav])
-		args.audio = temp_wav
+		command = 'ffmpeg -y -i {} -strict -2 {}'.format(args.audio, 'temp/temp.wav')
+
+		subprocess.call(command, shell=True)
+		args.audio = 'temp/temp.wav'
 
 	wav = audio.load_wav(args.audio, 16000)
 	mel = audio.melspectrogram(wav)
@@ -320,13 +250,10 @@ def main():
 											total=int(np.ceil(float(len(mel_chunks))/batch_size)))):
 		if i == 0:
 			model = load_model(args.checkpoint_path)
-			cf_model = load_codeformer(args.codeformer_checkpoint)
 			print ("Model loaded")
 
 			frame_h, frame_w = full_frames[0].shape[:-1]
-			os.makedirs(args.temp_dir, exist_ok=True)
-			result_avi = os.path.join(args.temp_dir, 'result.avi')
-			out = cv2.VideoWriter(result_avi, 
+			out = cv2.VideoWriter('temp/result.avi', 
 									cv2.VideoWriter_fourcc(*'DIVX'), fps, (frame_w, frame_h))
 
 		img_batch = torch.FloatTensor(np.transpose(img_batch, (0, 3, 1, 2))).to(device)
@@ -339,25 +266,15 @@ def main():
 		
 		for p, f, c in zip(pred, frames, coords):
 			y1, y2, x1, x2 = c
-			if y1 < 0:
-				out.write(f)
-				continue
-			p_u8 = p.astype(np.uint8)
-			if cf_model is not None:
-				p_u8 = enhance_face_codeformer(cf_model, p_u8)
-				blend_face(f, p_u8, y1, y2, x1, x2)
-			else:
-				p_u8 = cv2.resize(p_u8, (x2 - x1, y2 - y1))
-				f[y1:y2, x1:x2] = p_u8
+			p = cv2.resize(p.astype(np.uint8), (x2 - x1, y2 - y1))
+
+			f[y1:y2, x1:x2] = p
 			out.write(f)
 
 	out.release()
 
-	result_avi = os.path.join(args.temp_dir, 'result.avi')
-	subprocess.check_call([
-		'ffmpeg', '-y', '-i', args.audio, '-i', result_avi,
-		'-strict', '-2', '-q:v', '1', args.outfile
-	])
+	command = 'ffmpeg -y -i {} -i {} -strict -2 -q:v 1 {}'.format(args.audio, 'temp/result.avi', args.outfile)
+	subprocess.call(command, shell=platform.system() != 'Windows')
 
 if __name__ == '__main__':
 	main()

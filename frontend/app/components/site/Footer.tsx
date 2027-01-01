@@ -26,7 +26,7 @@ const COLUMNS = [
   {
     title: "Company",
     links: [
-      { label: "About the founder", href: "/#founder" },
+      { label: "About the founders", href: "/#founder" },
       { label: "Reviews", href: "/#reviews" },
       { label: "Enterprise", href: "/pricing#pricing" },
     ],
@@ -43,7 +43,7 @@ export default function Footer() {
               Persona AI
             </div>
             <div className="mt-2 font-inter text-[10px] uppercase tracking-[0.28em] text-ink-500">
-              by Abhishek Nair
+              by Abhishek & Zia
             </div>
             <p className="mt-6 max-w-sm font-inter text-sm leading-relaxed text-ink-400">
               India&apos;s only Persona AI avatar platform. Clone your face and
@@ -52,10 +52,10 @@ export default function Footer() {
             </p>
             <a
               href={`mailto:${ENTERPRISE_EMAIL}`}
-              className="mt-6 inline-flex items-center gap-2 font-inter text-sm text-ink-300 transition-colors hover:text-white"
+              className="group mt-6 inline-flex items-center gap-2 font-inter text-sm text-ink-300 transition-colors hover:text-white"
             >
-              <Mail className="h-4 w-4" />
-              {ENTERPRISE_EMAIL}
+              <Mail className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5" />
+              <span className="break-all">{ENTERPRISE_EMAIL}</span>
             </a>
           </div>
 
@@ -69,7 +69,7 @@ export default function Footer() {
                   <li key={link.label}>
                     <Link
                       href={link.href}
-                      className="group inline-flex items-center gap-1 font-inter text-sm text-ink-300 transition-colors hover:text-white"
+                      className="group inline-flex items-center gap-1 font-inter text-sm text-ink-300 transition-all duration-300 hover:translate-x-0.5 hover:text-white"
                     >
                       {link.label}
                       <ArrowUpRight className="h-3 w-3 opacity-0 transition-opacity group-hover:opacity-100" />
@@ -83,7 +83,7 @@ export default function Footer() {
 
         <div className="mt-14 flex flex-col gap-4 border-t border-ink-800 pt-8 sm:flex-row sm:items-center sm:justify-between">
           <p className="font-inter text-xs text-ink-500">
-            © {new Date().getFullYear()} Persona AI — founded by Abhishek Nair,
+            © {new Date().getFullYear()} Persona AI — founded by Abhishek Nair & Zia,
             Pillai College of Engineering. All rights reserved.
           </p>
           <p className="font-inter text-xs text-ink-600">

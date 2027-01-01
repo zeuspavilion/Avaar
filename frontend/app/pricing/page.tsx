@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Navbar from "../components/site/Navbar";
 import PricingSection from "../components/site/PricingSection";
 import Footer from "../components/site/Footer";
+import ScrollProgress from "../components/site/ScrollProgress";
 import Reveal from "../components/site/Reveal";
-import { ENTERPRISE_EMAIL } from "../lib/plans";
+import { ENTERPRISE_EMAIL, PLANS, formatINR } from "../lib/plans";
 
 export const metadata: Metadata = {
   title: "Pricing — Persona AI",
   description:
-    "One-time minute packs for AI avatar video: ₹2,499 for 500 minutes, ₹3,499 for 800 minutes, ₹7,499 for 1200 minutes. Enterprise plans on request.",
+    `One-time minute packs for AI avatar video: ${PLANS.map((p) => `${formatINR(p.price)} for ${p.minutes} minutes`).join(", ")}. Enterprise plans on request.`,
 };
 
 const FAQS = [
@@ -22,15 +23,15 @@ const FAQS = [
   },
   {
     q: "Do minutes expire?",
-    a: "Minutes stay on your account for 12 months from the date of purchase, which is far longer than most people take to use them.",
+    a: "No. Minutes do not expire automatically. They stay on your account until you use them, and nothing renews without you asking.",
   },
   {
     q: "How many personas can I create?",
-    a: "Creator includes one persona, Professional includes three, and Studio is unlimited. A persona is one recorded person — you can generate as many videos as your minutes allow from each.",
+    a: "You can save a persona for each presenter you record. Saved personas stay in this browser profile on your device, so use your own private device. A persona is one recorded person — you can generate as many videos as your minutes allow from each.",
   },
   {
     q: "What quality is the export?",
-    a: "1080p MP4 with no watermark on every plan, including Creator. The output is yours to publish commercially.",
+    a: "MP4 with no watermark on every plan, including Creator. The output keeps the resolution and frame rate of your recording, so a 1080p upload gives a 1080p export. The output is yours to publish commercially.",
   },
   {
     q: "How is payment handled right now?",
@@ -38,7 +39,7 @@ const FAQS = [
   },
   {
     q: "What if I need more than 1200 minutes?",
-    a: `That's the enterprise tier — custom minute volumes, dedicated GPU capacity, API access and private deployment. Email ${ENTERPRISE_EMAIL} and you'll get a direct reply.`,
+    a: `That's the enterprise tier — custom minute volumes, extra saved personas and onboarding for your team. Email ${ENTERPRISE_EMAIL} and you'll get a direct reply.`,
   },
   {
     q: "Can I clone someone else's face or voice?",
@@ -49,6 +50,7 @@ const FAQS = [
 export default function PricingPage() {
   return (
     <>
+      <ScrollProgress />
       <Navbar solid />
 
       <section className="relative overflow-hidden bg-ink-950 pb-6 pt-20 sm:pt-28">

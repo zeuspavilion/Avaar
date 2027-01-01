@@ -8,7 +8,7 @@ const MARQUEE_ITEMS = [
   "Voice cloning in your own voice",
   "12 output languages",
   "Frame-accurate lip sync",
-  "1080p, no watermark",
+  "No watermark on exports",
   "Priced in rupees",
 ];
 
@@ -26,15 +26,15 @@ const POINTS = [
   {
     icon: ShieldCheck,
     title: "Your footage stays yours",
-    body: "Your uploads and generated personas belong to you. Nothing is used to train shared public models, and jobs can be deleted from the studio at any time.",
+    body: "Your uploads and generated personas belong to you. Nothing is used to train shared public models, and saved avatars can be deleted from the studio at any time.",
   },
 ];
 
 export default function IndiaBand() {
   return (
-    <section className="relative overflow-hidden border-y border-ink-800 bg-ink-950 py-20 sm:py-24">
+    <section className="relative overflow-hidden border-y border-ink-800 bg-ink-950 py-16 sm:py-24">
       {/* Marquee strip */}
-      <div className="relative flex overflow-hidden border-y border-ink-800/80 bg-ink-900/40 py-4">
+      <div className="marquee-group relative flex overflow-hidden border-y border-ink-800/80 bg-ink-900/40 py-4">
         <div className="animate-marquee flex shrink-0 items-center gap-8 whitespace-nowrap pr-8">
           {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, i) => (
             <span key={i} className="flex items-center gap-8">
@@ -79,8 +79,8 @@ export default function IndiaBand() {
         <div className="mt-14 grid gap-6 lg:grid-cols-3">
           {POINTS.map((point, i) => (
             <Reveal key={point.title} delay={i * 90}>
-              <div className="h-full rounded-2xl border border-ink-800 bg-ink-900/60 p-8">
-                <point.icon className="h-6 w-6 text-accent-bright" />
+              <div className="hover-lift group h-full rounded-2xl border border-ink-800 bg-ink-900/60 p-8">
+                <point.icon className="lift-icon h-6 w-6 text-accent-bright" />
                 <h3 className="mt-5 font-inter text-base font-semibold text-white">
                   {point.title}
                 </h3>

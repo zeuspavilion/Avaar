@@ -10,8 +10,8 @@ interface Props {
   onFileChange: (file: File | null) => void;
 }
 
-const MIN_SECONDS = 300; // 5 minutes — below this the voice clone degrades
-const GOOD_SECONDS = 600; // 10 minutes — the recommended sweet spot
+const MIN_SECONDS = 3;
+const GOOD_SECONDS = 15;
 
 function formatDuration(seconds: number): string {
   const m = Math.floor(seconds / 60);
@@ -100,7 +100,7 @@ export default function VideoUpload({ file, duration, onFileChange }: Props) {
               Drop your recording here, or click to browse
             </p>
             <p className="font-inter text-sm text-ink-500">
-              MP4 only · 5 minutes minimum · 10–15 minutes recommended
+              MP4 with speech · 3 seconds to 10 minutes · 1 GB maximum by default
             </p>
           </div>
         )}
@@ -118,11 +118,9 @@ export default function VideoUpload({ file, duration, onFileChange }: Props) {
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber" />
           <p className="font-inter text-sm text-ink-200">
             <span className="font-semibold text-amber">
-              This clip is under 5 minutes.
+              This clip is too short.
             </span>{" "}
-            You can still render it, but the voice clone has very little to learn
-            from and the result will sound flatter. Re-record 10–15 minutes for a
-            noticeably better persona.
+            Choose a video with at least three seconds of clear speech.
           </p>
         </div>
       )}
@@ -131,8 +129,7 @@ export default function VideoUpload({ file, duration, onFileChange }: Props) {
         <div className="flex items-start gap-3 rounded-xl border border-mint/30 bg-mint/[0.05] p-4">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-mint" />
           <p className="font-inter text-sm text-ink-200">
-            Good length — this is enough footage for a strong voice clone and a
-            stable lip-sync pass.
+            Check that the recording covers the whole script and contains one clear voice.
           </p>
         </div>
       )}

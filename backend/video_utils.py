@@ -4,7 +4,7 @@ import subprocess
 from pathlib import Path
 
 
-def extract_audio(video_path: Path, output_path: Path) -> Path:
+def extract_audio(video_path: Path, output_path: Path, *, highpass: bool = True) -> Path:
     """
     Extract audio track from video as 22050 Hz mono WAV.
     XTTS-v2 uses 22050 Hz for its speaker reference; providing it directly
@@ -13,6 +13,7 @@ def extract_audio(video_path: Path, output_path: Path) -> Path:
     cmd = [
         "ffmpeg", "-y",
         "-i", str(video_path),
+        *(["-af", "highpass=f=65"] if highpass else []),
         "-vn",                   # no video stream
         "-acodec", "pcm_s16le", # uncompressed PCM
         "-ar", "22050",

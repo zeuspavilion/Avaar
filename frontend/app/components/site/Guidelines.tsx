@@ -5,12 +5,12 @@ import Reveal from "./Reveal";
 
 export const UPLOAD_RULES = [
   {
-    title: "Upload more than 5 minutes of footage",
-    body: "Five minutes is the floor for a usable persona. Below that the voice clone has too little material to learn your pitch range and cadence, and the output starts sounding flat.",
+    title: "Record one clear voice",
+    body: "Use an authorised recording with at least three seconds of speech. Aim for 15 to 20 seconds of clear, expressive speech so the app can select a useful reference.",
   },
   {
-    title: "The longer the video, the better the result",
-    body: "Ten to fifteen minutes is the sweet spot. More footage means more mouth shapes, more head angles and a richer voice reference — the model has more of you to work with, so the avatar looks and sounds more like you.",
+    title: "Match the length of the new script",
+    body: "Read the new script aloud once. Record enough continuous footage to cover that time so the same gestures do not repeat in reverse.",
   },
   {
     title: "Use a plain white or solid background",
@@ -39,12 +39,12 @@ export const UPLOAD_RULES = [
 ];
 
 const DO = [
-  "1080p, 25–30 fps, MP4",
+  "MP4, 25–30 fps, up to 1080p",
   "Plain white / solid backdrop",
   "Lapel or external mic",
   "Face centred, well lit",
   "One speaker, one take",
-  "10–15 minutes of footage",
+  "Enough footage for the full script",
 ];
 
 const DONT = [
@@ -53,12 +53,12 @@ const DONT = [
   "Heavy filters or beauty effects",
   "Walking, panning or jump cuts",
   "Hands or mic covering the mouth",
-  "Under 5 minutes of footage",
+  "Long silences and repeated movements",
 ];
 
 export default function Guidelines() {
   return (
-    <section id="guidelines" className="bg-ink-900 py-24 sm:py-32">
+    <section id="guidelines" className="bg-ink-900 py-16 sm:py-24 lg:py-32">
       <div className="mx-auto max-w-7xl px-6 sm:px-10 lg:px-16">
         <Reveal>
           <div className="flex items-center gap-3">
@@ -89,12 +89,10 @@ export default function Guidelines() {
             <Timer className="mt-0.5 h-5 w-5 shrink-0 text-amber" />
             <p className="font-inter text-sm leading-relaxed text-ink-200">
               <span className="font-semibold text-amber">
-                The one rule that matters most:
+                For an English presenter,
               </span>{" "}
-              upload a video longer than five minutes. Anything shorter and the
-              voice clone is working from scraps. Ten minutes or more of clear,
-              front-facing, single-speaker footage on a plain background gives you
-              the best persona this system can build.
+              record the speaker in their natural accent. Include a short pause
+              between ideas and keep the whole mouth visible.
             </p>
           </div>
         </Reveal>
@@ -102,12 +100,12 @@ export default function Guidelines() {
         <div className="mt-14 grid gap-px overflow-hidden rounded-2xl border border-ink-800 bg-ink-800 sm:grid-cols-2">
           {UPLOAD_RULES.map((rule, i) => (
             <Reveal key={rule.title} delay={(i % 2) * 80} className="bg-ink-900">
-              <div className="h-full p-8">
+              <div className="group h-full p-8">
                 <div className="flex items-baseline gap-3">
-                  <span className="font-podium text-sm text-accent">
+                  <span className="font-podium text-sm text-accent transition-colors duration-300 group-hover:text-accent-bright">
                     {String(i + 1).padStart(2, "0")}
                   </span>
-                  <h3 className="font-inter text-base font-semibold text-white">
+                  <h3 className="font-inter text-base font-semibold text-white transition-colors duration-300 group-hover:text-accent-bright">
                     {rule.title}
                   </h3>
                 </div>
@@ -121,7 +119,7 @@ export default function Guidelines() {
 
         <div className="mt-10 grid gap-6 sm:grid-cols-2">
           <Reveal>
-            <div className="h-full rounded-2xl border border-mint/25 bg-mint/[0.04] p-8">
+            <div className="hover-lift h-full rounded-2xl border border-mint/25 bg-mint/[0.04] p-8">
               <div className="flex items-center gap-2 font-inter text-[11px] uppercase tracking-[0.25em] text-mint">
                 <Check className="h-4 w-4" /> Do this
               </div>
@@ -140,7 +138,7 @@ export default function Guidelines() {
           </Reveal>
 
           <Reveal delay={100}>
-            <div className="h-full rounded-2xl border border-ink-700 bg-ink-850/60 p-8">
+            <div className="hover-lift h-full rounded-2xl border border-ink-700 bg-ink-850/60 p-8">
               <div className="flex items-center gap-2 font-inter text-[11px] uppercase tracking-[0.25em] text-ink-400">
                 <AlertTriangle className="h-4 w-4" /> Avoid this
               </div>

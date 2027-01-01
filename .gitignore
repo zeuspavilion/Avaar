@@ -32,6 +32,7 @@ yarn-error.log*
 
 # env files & secrets
 .env*
+!.env.example
 *.key
 credentials*.json
 *secrets*.json
@@ -69,3 +70,14 @@ backend/Wav2Lip/temp/
 *.mp4
 *.avi
 *.wav
+
+/audit/
+/models/
+/runtime/
+/frontend/.studio/
+/backend/avatars/
+
+# third-party lip-sync repos and model weights (setup scripts clone/download these)
+/backend/MuseTalk/
+/backend/Wav2Lip/
+/.freebuff/

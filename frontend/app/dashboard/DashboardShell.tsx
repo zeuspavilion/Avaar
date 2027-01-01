@@ -75,7 +75,7 @@ export default function DashboardShell({
             Persona AI
           </span>
           <span className="mt-1 font-inter text-[9px] uppercase tracking-[0.28em] text-ink-500">
-            by Abhishek Nair
+            by Abhishek & Zia
           </span>
         </Link>
       </div>

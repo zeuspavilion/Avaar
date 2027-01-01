@@ -10,7 +10,7 @@ const POINTS = [
   "One recording becomes an unlimited avatar",
   "Your own cloned voice, in 12 languages",
   "Frame-accurate lip sync on GPU",
-  "1080p exports with no watermark",
+  "MP4 at your recording's resolution, no watermark",
 ];
 
 export default function AuthShell({
@@ -42,7 +42,7 @@ export default function AuthShell({
               Persona AI
             </span>
             <span className="mt-1 font-inter text-[10px] uppercase tracking-[0.28em] text-white/50">
-              by Abhishek Nair
+              by Abhishek & Zia
             </span>
           </Link>
 
@@ -87,7 +87,7 @@ export default function AuthShell({
               Persona AI
             </div>
             <div className="mt-1 mb-8 font-inter text-[10px] uppercase tracking-[0.28em] text-ink-500">
-              by Abhishek Nair
+              by Abhishek & Zia
             </div>
           </div>
 

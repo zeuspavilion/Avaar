@@ -46,7 +46,7 @@ export default function VideoResult({ jobId, backendUrl, onReset }: Props) {
       </div>
 
       <p className="mt-5 font-inter text-xs text-ink-500">
-        1080p MP4, no watermark. Yours to publish commercially.
+        MP4 at your recording's resolution, no watermark. Yours to publish commercially.
       </p>
     </div>
   );

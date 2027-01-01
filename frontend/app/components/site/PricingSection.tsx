@@ -27,7 +27,7 @@ export default function PricingSection({ bare = false }: Props) {
   };
 
   return (
-    <section id="pricing" className="relative bg-ink-900 py-24 sm:py-32">
+    <section id="pricing" className="relative bg-ink-900 py-16 sm:py-24 lg:py-32">
       <div className="mx-auto max-w-7xl px-6 sm:px-10 lg:px-16">
         {!bare && (
           <>
@@ -64,7 +64,7 @@ export default function PricingSection({ bare = false }: Props) {
               <Reveal key={plan.id} delay={i * 90}>
                 <div
                   className={[
-                    "relative flex h-full flex-col rounded-2xl border p-8 lg:p-10",
+                    "hover-lift relative flex h-full flex-col rounded-2xl border p-7 sm:p-8 lg:p-10",
                     plan.highlight
                       ? "border-accent/50 bg-gradient-to-b from-accent-dim/20 to-ink-900"
                       : "border-ink-800 bg-ink-900/60",
@@ -116,7 +116,7 @@ export default function PricingSection({ bare = false }: Props) {
                     onClick={() => choosePlan(plan.id)}
                     disabled={active}
                     className={[
-                      "mt-10 flex w-full items-center justify-center gap-2 rounded-xl px-6 py-4 font-inter text-xs font-semibold uppercase tracking-widest transition-colors",
+                      "btn-shine mt-10 flex w-full items-center justify-center gap-2 rounded-xl px-6 py-4 font-inter text-xs font-semibold uppercase tracking-widest",
                       active
                         ? "cursor-default border border-mint/40 bg-mint/10 text-mint"
                         : plan.highlight
@@ -158,16 +158,15 @@ export default function PricingSection({ bare = false }: Props) {
               </h3>
               <p className="mt-4 font-inter text-sm leading-relaxed text-ink-400">
                 For institutions, media houses and teams running avatars at
-                volume: custom minute packs, dedicated GPU capacity, multiple
-                personas per seat, API access and a private deployment option.
-                For enterprise use, contact me directly.
+                volume: custom minute packs, extra saved personas and onboarding
+                for your team. For enterprise use, contact us directly.
               </p>
             </div>
 
             <div className="shrink-0">
               <a
                 href={`mailto:${ENTERPRISE_EMAIL}?subject=Persona%20AI%20enterprise%20enquiry`}
-                className="group flex items-center justify-center gap-3 rounded-xl bg-white px-8 py-4 font-inter text-xs font-semibold uppercase tracking-widest text-ink-950 transition-colors hover:bg-ink-200"
+                className="btn-shine group flex w-full items-center justify-center gap-3 rounded-xl bg-white px-8 py-4 font-inter text-xs font-semibold uppercase tracking-widest text-ink-950 hover:bg-ink-200 lg:w-auto"
               >
                 <Mail className="h-4 w-4" />
                 Contact for enterprise

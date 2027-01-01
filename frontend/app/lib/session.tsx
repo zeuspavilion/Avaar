@@ -40,7 +40,7 @@ export interface RenderJob {
   script: string;
   language: string;
   minutes: number;
-  status: "queued" | "processing" | "done" | "error";
+  status: "cancelled" | "queued" | "processing" | "done" | "error";
   createdAt: string;
 }
 
@@ -99,7 +99,7 @@ const SEED: DB = {
     },
     {
       id: "acc_admin",
-      name: "Abhishek Nair",
+      name: "Zia Momin",
       email: "admin@personaai.in",
       password: "admin@2026",
       role: "admin",
@@ -203,6 +203,12 @@ function loadDB(): DB {
     if (!raw) return SEED;
     const parsed = JSON.parse(raw) as DB;
     if (!parsed.accounts?.length) return SEED;
+    // Rename the demo admin account in data saved by earlier builds.
+    const admin = parsed.accounts.find((a) => a.id === "acc_admin");
+    if (admin && admin.name !== "Zia Momin") {
+      admin.name = "Zia Momin";
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+    }
     return parsed;
   } catch {
     return SEED;

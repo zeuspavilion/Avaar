@@ -142,7 +142,7 @@ function DistributionDiagram() {
   const r = 150;
 
   return (
-    <div className="max-w-full overflow-x-auto rounded-2xl border border-ink-800 bg-ink-900/60 p-6 sm:p-10">
+    <div className="scrollbar-none max-w-full overflow-x-auto rounded-2xl border border-ink-800 bg-ink-900/60 p-6 sm:p-10">
       <svg
         viewBox="0 0 600 440"
         className="h-auto w-full min-w-[520px]"
@@ -220,7 +220,7 @@ function DistributionDiagram() {
 
 export default function UseCases() {
   return (
-    <section id="use-cases" className="bg-ink-950 py-24 sm:py-32">
+    <section id="use-cases" className="bg-ink-950 py-16 sm:py-24 lg:py-32">
       <div className="mx-auto max-w-7xl px-6 sm:px-10 lg:px-16">
         <Reveal>
           <div className="flex items-center gap-3">
@@ -248,9 +248,9 @@ export default function UseCases() {
         <div className="mt-16 grid gap-6 lg:grid-cols-3">
           {CASES.map((useCase, i) => (
             <Reveal key={useCase.tag} delay={(i % 3) * 90}>
-              <div className="group flex h-full flex-col rounded-2xl border border-ink-800 bg-ink-900/60 p-8 transition-all hover:border-accent/40 hover:bg-ink-900">
+              <div className="hover-lift group flex h-full flex-col rounded-2xl border border-ink-800 bg-ink-900/60 p-8">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-ink-700 bg-ink-850 transition-colors group-hover:border-accent/50">
+                  <span className="lift-icon flex h-10 w-10 items-center justify-center rounded-lg border border-ink-700 bg-ink-850">
                     <useCase.icon className="h-5 w-5 text-accent-bright" />
                   </span>
                   <span className="font-inter text-[11px] uppercase tracking-[0.25em] text-ink-500">

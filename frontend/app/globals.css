@@ -29,14 +29,19 @@
   --color-accent-dim: #4a34b8;
   --color-mint: #37e0a8;
   --color-amber: #ffb443;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 :root {
+  --font-inter-google: system-ui;
   color-scheme: dark;
 }
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -44,6 +49,14 @@ body {
   color: #ededf2;
   font-family: var(--font-inter);
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Anchor jumps land below the sticky bar instead of under it. */
+section[id],
+div[id] {
+  scroll-margin-top: 5.5rem;
 }
 
 .font-podium {
@@ -75,11 +88,11 @@ body {
   @keyframes fade-up {
     from {
       opacity: 0;
-      transform: translateY(30px);
+      transform: translate3d(0, 32px, 0);
     }
     to {
       opacity: 1;
-      transform: translateY(0);
+      transform: translate3d(0, 0, 0);
     }
   }
 
@@ -95,7 +108,7 @@ body {
   @keyframes scale-in {
     from {
       opacity: 0;
-      transform: scale(0.9);
+      transform: scale(0.92);
     }
     to {
       opacity: 1;
@@ -105,10 +118,10 @@ body {
 
   @keyframes marquee {
     from {
-      transform: translateX(0);
+      transform: translate3d(0, 0, 0);
     }
     to {
-      transform: translateX(-50%);
+      transform: translate3d(-50%, 0, 0);
     }
   }
 
@@ -118,54 +131,160 @@ body {
     }
   }
 
+  @keyframes hero-zoom {
+    from {
+      transform: scale(1.02);
+    }
+    to {
+      transform: scale(1.12);
+    }
+  }
+
+  @keyframes orb-float {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 0.55;
+    }
+    50% {
+      transform: translate3d(2rem, -1.5rem, 0) scale(1.15);
+      opacity: 0.85;
+    }
+  }
+
+  @keyframes orb-float-alt {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 0.4;
+    }
+    50% {
+      transform: translate3d(-2rem, 1.25rem, 0) scale(1.2);
+      opacity: 0.75;
+    }
+  }
+
+  @keyframes gradient-pan {
+    0% {
+      background-position: 0% 50%;
+    }
+    100% {
+      background-position: 200% 50%;
+    }
+  }
+
+  @keyframes scroll-cue {
+    0% {
+      transform: scaleY(0);
+      transform-origin: top;
+    }
+    45% {
+      transform: scaleY(1);
+      transform-origin: top;
+    }
+    55% {
+      transform: scaleY(1);
+      transform-origin: bottom;
+    }
+    100% {
+      transform: scaleY(0);
+      transform-origin: bottom;
+    }
+  }
+
+  @keyframes pulse-ring {
+    0% {
+      box-shadow: 0 0 0 0 rgba(124, 92, 255, 0.45);
+    }
+    100% {
+      box-shadow: 0 0 0 14px rgba(124, 92, 255, 0);
+    }
+  }
+
+  @keyframes grid-drift {
+    from {
+      background-position: 0 0, 0 0;
+    }
+    to {
+      background-position: 64px 64px, 64px 64px;
+    }
+  }
+
   .animate-fade-up {
-    animation: fade-up 0.8s ease-out forwards;
+    animation: fade-up 0.9s var(--ease-out-expo) both;
   }
   .animate-fade-up-delay-1 {
     opacity: 0;
-    animation: fade-up 0.8s ease-out 0.2s forwards;
+    animation: fade-up 0.9s var(--ease-out-expo) 0.15s both;
   }
   .animate-fade-up-delay-2 {
     opacity: 0;
-    animation: fade-up 0.8s ease-out 0.4s forwards;
+    animation: fade-up 0.9s var(--ease-out-expo) 0.35s both;
   }
   .animate-fade-up-delay-3 {
     opacity: 0;
-    animation: fade-up 0.8s ease-out 0.6s forwards;
+    animation: fade-up 0.9s var(--ease-out-expo) 0.55s both;
   }
   .animate-fade-up-delay-4 {
     opacity: 0;
-    animation: fade-up 0.8s ease-out 0.8s forwards;
+    animation: fade-up 0.9s var(--ease-out-expo) 0.75s both;
   }
   .animate-fade-in {
-    animation: fade-in 0.8s ease-out forwards;
+    animation: fade-in 0.9s ease-out both;
   }
   .animate-fade-in-delay {
     opacity: 0;
-    animation: fade-in 0.8s ease-out 0.3s forwards;
+    animation: fade-in 0.9s ease-out 0.3s both;
   }
   .animate-scale-in {
     opacity: 0;
-    animation: scale-in 0.6s ease-out forwards;
+    animation: scale-in 0.7s var(--ease-out-expo) both;
   }
   .animate-marquee {
-    animation: marquee 32s linear infinite;
+    animation: marquee 34s linear infinite;
+    will-change: transform;
   }
   .animate-dash-flow {
     animation: dash-flow 1.2s linear infinite;
+  }
+  .animate-hero-zoom {
+    animation: hero-zoom 22s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+  .animate-orb {
+    animation: orb-float 12s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+  .animate-orb-alt {
+    animation: orb-float-alt 15s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+  .animate-gradient-pan {
+    background-size: 200% 200%;
+    animation: gradient-pan 4s linear infinite;
+  }
+  .animate-scroll-cue {
+    animation: scroll-cue 2.2s ease-in-out infinite;
+  }
+  .animate-pulse-ring {
+    animation: pulse-ring 1.8s ease-out infinite;
+  }
+  .animate-grid-drift {
+    animation: grid-drift 6s linear infinite;
   }
 
   /* Scroll reveal — .is-visible is applied by an IntersectionObserver */
   .reveal {
     opacity: 0;
-    transform: translateY(28px);
+    transform: translate3d(0, 30px, 0);
     transition:
-      opacity 0.7s ease-out,
-      transform 0.7s ease-out;
+      opacity 0.85s var(--ease-out-expo),
+      transform 0.85s var(--ease-out-expo);
+    will-change: opacity, transform;
   }
   .reveal.is-visible {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 
   .grid-bg {
@@ -173,6 +292,126 @@ body {
       linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
       linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
     background-size: 64px 64px;
+  }
+
+  /* ── Text gradient ── */
+  .text-gradient {
+    background-image: linear-gradient(
+      100deg,
+      #c4b5ff 0%,
+      #7c5cff 25%,
+      #e9e3ff 50%,
+      #7c5cff 75%,
+      #c4b5ff 100%
+    );
+    background-size: 200% 200%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: gradient-pan 6s linear infinite;
+  }
+
+  /* ── Hover lift for cards ── */
+  .hover-lift {
+    transition:
+      transform 0.5s var(--ease-out-expo),
+      border-color 0.4s ease,
+      background-color 0.4s ease,
+      box-shadow 0.5s var(--ease-out-expo);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hover-lift:hover {
+      transform: translateY(-6px);
+      border-color: rgba(124, 92, 255, 0.5);
+      box-shadow:
+        0 24px 60px -28px rgba(124, 92, 255, 0.55),
+        0 0 0 1px rgba(124, 92, 255, 0.12) inset;
+    }
+    .hover-lift:hover .lift-icon {
+      transform: translateY(-2px) scale(1.08);
+      border-color: rgba(124, 92, 255, 0.55);
+      color: #c4b5ff;
+    }
+  }
+  .lift-icon {
+    transition:
+      transform 0.5s var(--ease-out-expo),
+      border-color 0.4s ease,
+      color 0.4s ease;
+  }
+
+  /* ── Button sheen sweep ── */
+  .btn-shine {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    transition:
+      transform 0.4s var(--ease-out-expo),
+      background-color 0.35s ease,
+      border-color 0.35s ease,
+      color 0.35s ease,
+      box-shadow 0.4s ease;
+  }
+  .btn-shine::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+      115deg,
+      transparent 25%,
+      rgba(255, 255, 255, 0.32) 50%,
+      transparent 75%
+    );
+    transform: translate3d(-130%, 0, 0);
+    transition: transform 0.75s var(--ease-out-expo);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-shine:hover {
+      transform: translateY(-2px);
+    }
+    .btn-shine:hover::after {
+      transform: translate3d(130%, 0, 0);
+    }
+  }
+
+  /* ── Nav link underline ── */
+  .nav-link {
+    position: relative;
+  }
+  .nav-link::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -7px;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right center;
+    transition: transform 0.5s var(--ease-out-expo);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .nav-link:hover::after {
+      transform: scaleX(1);
+      transform-origin: left center;
+    }
+  }
+
+  /* ── Marquee pause on hover ── */
+  @media (hover: hover) and (pointer: fine) {
+    .marquee-group:hover .animate-marquee {
+      animation-play-state: paused;
+    }
+  }
+
+  /* Hide scrollbar on internal horizontal scrollers (mobile friendly). */
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
   }
 }
 

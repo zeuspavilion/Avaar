@@ -1,156 +1,191 @@
-"""Wav2Lip lip-sync wrapper.
+"""Lip-sync wrapper for MuseTalk 1.5 (replaces Wav2Lip).
 
-Wav2Lip's inference.py is a standalone CLI script (uses argparse, sys.exit,
-relative imports, writes temp files relative to its own directory).  Importing
-it directly is fragile, so we run it as a subprocess with the venv Python.
+MuseTalk's inference is a standalone script (relative paths, writes temp
+folders under its own tree), so it runs as a subprocess with cwd set to the
+MuseTalk folder.  Output keeps the source video resolution and frame rate.
 
-cwd is set to the Wav2Lip directory — this is mandatory for its internal
-relative imports and temp-file paths to resolve correctly.
+The old Wav2Lip implementation stays in Wav2Lip/ and can be restored with
+``git checkout backend/lip_sync.py``.
 """
 
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
-# Absolute paths resolved at import time
 BACKEND_DIR = Path(__file__).parent.resolve()
-WAV2LIP_DIR = BACKEND_DIR / "Wav2Lip"
-CHECKPOINT = WAV2LIP_DIR / "checkpoints" / "wav2lip_gan.pth"
-CODEFORMER_CHECKPOINT = WAV2LIP_DIR / "checkpoints" / "codeformer.pth"
-INFERENCE_SCRIPT = WAV2LIP_DIR / "inference.py"
+MUSETALK_DIR = BACKEND_DIR / "MuseTalk"
+UNET_MODEL = MUSETALK_DIR / "models" / "musetalkV15" / "unet.pth"
+UNET_CONFIG = MUSETALK_DIR / "models" / "musetalkV15" / "musetalk.json"
+
+# Fallback if ffmpeg is not on PATH when the subprocess starts
+FFMPEG_FALLBACK_DIR = BACKEND_DIR.parent / "tools" / "bin"
 
 
 def _check_setup() -> None:
-    if not CHECKPOINT.exists():
+    if not UNET_MODEL.exists():
         raise RuntimeError(
-            f"Wav2Lip checkpoint not found at {CHECKPOINT}. "
-            "Run backend/setup.sh first."
+            f"MuseTalk model not found at {UNET_MODEL}. "
+            "Run backend/MuseTalk/fetch_models.sh first."
         )
-    if not INFERENCE_SCRIPT.exists():
-        raise RuntimeError(
-            f"Wav2Lip inference.py not found at {INFERENCE_SCRIPT}. "
-            "Run backend/setup.sh first."
-        )
+    if not UNET_CONFIG.exists():
+        raise RuntimeError(f"MuseTalk config not found at {UNET_CONFIG}.")
 
 
-def _sync_lips_musetalk(
-    video_path: Path,
-    audio_path: Path,
-    output_path: Path,
-) -> Path:
-    """Run MuseTalk 1.5 in its isolated venv for sharp 256x256 lip sync."""
-    import shutil
+def _ffmpeg_dir() -> str:
+    exe = shutil.which("ffmpeg")
+    if exe:
+        return str(Path(exe).parent)
+    return str(FFMPEG_FALLBACK_DIR)
 
-    musetalk_dir = Path(os.getenv("MUSETALK_DIR", "/content/MuseTalk")).resolve()
-    musetalk_python = os.getenv(
-        "MUSETALK_PYTHON", "/content/musetalk_venv/bin/python"
-    )
-    if not musetalk_dir.exists():
-        raise RuntimeError(f"MuseTalk directory not found at {musetalk_dir}")
 
-    work_dir = output_path.parent / "musetalk_temp"
-    result_dir = work_dir / "results"
-    work_dir.mkdir(parents=True, exist_ok=True)
-    result_dir.mkdir(parents=True, exist_ok=True)
+def _tool(name: str) -> str:
+    directory = Path(_ffmpeg_dir())
+    exe = directory / (name + (".exe" if os.name == "nt" else ""))
+    return str(exe if exe.exists() else name)
 
-    config_path = work_dir / "inference.yaml"
-    config_path.write_text(
-        "task_0:\n"
-        f'  video_path: "{video_path.resolve()}"\n'
-        f'  audio_path: "{audio_path.resolve()}"\n'
-        '  result_name: "output.mp4"\n',
-        encoding="utf-8",
-    )
 
-    cmd = [
-        musetalk_python,
-        "-m", "scripts.inference",
-        "--inference_config", str(config_path),
-        "--result_dir", str(result_dir),
-        "--unet_model_path", "models/musetalkV15/unet.pth",
-        "--unet_config", "models/musetalkV15/musetalk.json",
-        "--version", "v15",
-        "--use_float16",
-    ]
+def _duration(media_path: Path) -> float:
     result = subprocess.run(
-        cmd, cwd=str(musetalk_dir), capture_output=True, text=True, timeout=3600
+        [
+            _tool("ffprobe"), "-v", "quiet",
+            "-show_entries", "format=duration",
+            "-of", "csv=p=0",
+            str(media_path),
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
     )
-    if result.returncode != 0:
-        raise RuntimeError(
-            f"MuseTalk failed (exit {result.returncode}):\n"
-            f"STDOUT: {result.stdout[-2000:]}\n"
-            f"STDERR: {result.stderr[-2000:]}"
-        )
+    try:
+        return float((result.stdout or "").strip())
+    except ValueError:
+        return 0.0
 
-    candidates = list(result_dir.rglob("*.mp4"))
-    if not candidates:
-        raise RuntimeError("MuseTalk finished without producing an output MP4.")
-    shutil.move(str(candidates[0]), str(output_path))
-    return output_path
+
+def _trim_video_to_audio(video_path: Path, audio_path: Path, work_dir: Path) -> Path:
+    """Cut a long recording down to the new speech length.
+
+    MuseTalk finds the face on every frame of the input video, even when the
+    speech is shorter. Trimming first saves a lot of time on long uploads.
+    """
+    video_dur = _duration(video_path)
+    audio_dur = _duration(audio_path)
+    if audio_dur <= 0 or video_dur <= audio_dur + 0.5:
+        return video_path
+
+    trimmed = work_dir / "input_trimmed.mp4"
+    result = subprocess.run(
+        [
+            _tool("ffmpeg"), "-y", "-v", "error",
+            "-i", str(video_path),
+            "-t", f"{audio_dur + 0.5:.3f}",
+            "-c:v", "copy", "-an",
+            str(trimmed),
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    if result.returncode == 0 and trimmed.exists() and trimmed.stat().st_size > 0:
+        return trimmed.resolve()
+    return video_path
 
 
 def sync_lips(
     video_path: Path,
     audio_path: Path,
     output_path: Path,
-    resize_factor: int = 2,
+    mode: str = "balanced",
+    avatar_dir: Path | None = None,
+    **_ignored,
 ) -> Path:
-    """
-    Run lip sync (Wav2Lip by default, or MuseTalk 1.5 when LIP_SYNC_ENGINE=musetalk).
-    """
-    if os.getenv("LIP_SYNC_ENGINE", "wav2lip").lower() == "musetalk":
-        return _sync_lips_musetalk(video_path, audio_path, output_path)
+    """Sync the speaker's lips in video_path to the speech in audio_path.
 
+    Uses MuseTalk 1.5 at fp16.  Output resolution = input resolution.
+    Takes several minutes for ~10 s of video on a 4 GB laptop GPU.
+    """
     _check_setup()
+    video_path = Path(video_path).resolve()
+    audio_path = Path(audio_path).resolve()
+    output_path = Path(output_path).resolve()
+    out_dir = output_path.parent
 
-    temp_dir = output_path.parent / "wav2lip_temp"
+    work_dir = out_dir / "musetalk_work"
+    if work_dir.exists():
+        shutil.rmtree(work_dir, ignore_errors=True)
+    work_dir.mkdir(parents=True)
+
+    reuse = avatar_dir is not None and mode == "ultra"
+    if not reuse:
+        video_path = _trim_video_to_audio(video_path, audio_path, work_dir)
+
+    # MuseTalk reads tasks from a YAML file. Forward slashes avoid escaping.
+    task_yaml = work_dir / "task.yaml"
+    if not reuse:
+        task_yaml.write_text(
+            "task_0:\n"
+            f'  video_path: "{video_path.as_posix()}"\n'
+            f'  audio_path: "{audio_path.as_posix()}"\n'
+            '  result_name: "synced.mp4"\n',
+            encoding="utf-8",
+        )
+    
+    result_dir = work_dir / "results"
+    ff_dir = _ffmpeg_dir()
 
     cmd = [
-        sys.executable,               # venv Python
-        str(INFERENCE_SCRIPT),
-        "--checkpoint_path", str(CHECKPOINT),
-        "--face", str(video_path),
-        "--audio", str(audio_path),
-        "--outfile", str(output_path),
-        "--pads", "0", "10", "0", "0",  # extra bottom padding for chin coverage
-        "--resize_factor", str(resize_factor),
-        "--nosmooth",                  # skip temporal smoothing for speed
-        "--face_det_batch_size", "8",  # fit in 4 GB VRAM alongside XTTS-v2
-        "--face_det_stride", "5",      # ~5x faster face detection
-        "--wav2lip_batch_size", "32",  # avoid WDDM shared-RAM spillover
-        "--temp_dir", str(temp_dir),   # per-job temp dir to prevent collisions
+        sys.executable, "-m", "scripts.inference",
+        "--inference_config", str(task_yaml),
+        "--result_dir", str(result_dir),
+        "--unet_model_path", str(UNET_MODEL),
+        "--unet_config", str(UNET_CONFIG),
+        "--version", "v15",
+        "--ffmpeg_path", ff_dir,
+        "--use_float16",
+        "--batch_size", "2" if mode == "ultra" else "4",     # fits 4 GB VRAM together with the other models
     ]
 
-    if os.getenv("ENABLE_CODEFORMER", "0") == "1" and CODEFORMER_CHECKPOINT.exists():
-        cmd.extend(["--codeformer_checkpoint", str(CODEFORMER_CHECKPOINT)])
+    env = os.environ.copy()
+    env["AVAAR_MODE"] = mode
+    env["AVAAR_JOB_DIR"] = str(out_dir)
+    env["PATH"] = ff_dir + os.pathsep + env.get("PATH", "")
+
+    if reuse:
+        destination = result_dir / "v15" / "synced.mp4"
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        cmd = [sys.executable, "-m", "avatar_render", str(video_path), str(audio_path),
+               str(destination), str(avatar_dir.resolve())]
 
     result = subprocess.run(
         cmd,
-        cwd=str(WAV2LIP_DIR),   # mandatory — Wav2Lip uses relative imports
+        cwd=str(MUSETALK_DIR),
         capture_output=True,
         text=True,
         encoding="utf-8",
         errors="replace",
-        timeout=3600,           # 1-hour limit — CPU inference on long clips is slow
+        timeout=14400,
+        env=env,
     )
 
-    if result.returncode != 0:
-        combined_output = result.stdout + result.stderr
-        if "Face not detected" in combined_output or "No face detected" in combined_output:
-            if resize_factor == 2:
-                print("[lip_sync] Face not detected at resize_factor=2, retrying with 1…")
-                return sync_lips(video_path, audio_path, output_path, resize_factor=1)
-            if resize_factor == 1:
-                print("[lip_sync] Face not detected at resize_factor=1, retrying with 4…")
-                return sync_lips(video_path, audio_path, output_path, resize_factor=4)
+    produced = result_dir / "v15" / "synced.mp4"
+    stdout = result.stdout or ""
+    stderr = result.stderr or ""
 
+    if result.returncode != 0 or not produced.exists():
         raise RuntimeError(
-            f"Wav2Lip failed (exit {result.returncode}):\n"
-            f"STDOUT: {result.stdout[-2000:]}\n"
-            f"STDERR: {result.stderr[-2000:]}"
+            "MuseTalk failed "
+            f"(exit {result.returncode}, output exists: {produced.exists()}).\n"
+            f"STDOUT tail: {stdout[-1500:]}\n"
+            f"STDERR tail: {stderr[-1500:]}"
         )
 
+    shutil.move(str(produced), str(output_path))
+    shutil.rmtree(work_dir, ignore_errors=True)
     return output_path
+

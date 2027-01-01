@@ -4,7 +4,11 @@ import { useEffect, useState } from "react";
 import { Check, Loader2 } from "lucide-react";
 
 interface StatusData {
-  status: "queued" | "processing" | "done" | "error" | "not_found";
+  ram_percent?: number;
+  stage_seconds?: number;
+  vram_mb?: number;
+  vram_total_mb?: number;
+  status: "cancelled" | "cancelling" | "queued" | "processing" | "done" | "error" | "not_found";
   progress: number;
   message: string;
 }
@@ -12,20 +16,22 @@ interface StatusData {
 interface Props {
   jobId: string;
   backendUrl: string;
+  onCancelled: () => void;
   onDone: () => void;
   onError: (msg: string) => void;
 }
 
 const STEPS = [
-  { threshold: 5, label: "Extracting audio from your video", tech: "ffmpeg" },
-  { threshold: 20, label: "Cloning your voice", tech: "XTTS-v2" },
-  { threshold: 60, label: "Synchronising lips to the new speech", tech: "Wav2Lip" },
+  { threshold: 6, label: "Extracting audio from your video", tech: "ffmpeg" },
+  { threshold: 21, label: "Cloning your voice", tech: "Fish Speech / XTTS-v2" },
+  { threshold: 98, label: "Synchronising lips to the new speech", tech: "MuseTalk 1.5" },
   { threshold: 100, label: "Finalising the MP4", tech: "encode" },
 ];
 
 export default function ProcessingStatus({
   jobId,
   backendUrl,
+  onCancelled,
   onDone,
   onError,
 }: Props) {
@@ -35,17 +41,45 @@ export default function ProcessingStatus({
     message: "Waiting to start…",
   });
 
+  const [notice, setNotice] = useState("");
+  const [stopping, setStopping] = useState(false);
+  async function cancel() {
+    setStopping(true);
+    try {
+      const result = await fetch(`${backendUrl}/cancel/${jobId}`, { method: "POST", signal: AbortSignal.timeout(8000) });
+      if (!result.ok) throw new Error();
+    } catch {
+      setStopping(false);
+      setNotice("Could not confirm cancellation. Check the API window.");
+    }
+  }
   useEffect(() => {
     let active = true;
 
+    let pending = false;
     const poll = async () => {
+      if (pending) return;
+      pending = true;
       try {
-        const res = await fetch(`${backendUrl}/status/${jobId}`);
-        if (!res.ok) return; // keep polling on transient network errors
+        const res = await fetch(`${backendUrl}/status/${jobId}`, {cache:"no-store", signal:AbortSignal.timeout(8000)});
+        if (!active) return;
+        if (res.status === 404) {
+          clearInterval(timer);
+          onError("The server lost this render. Check your library before retrying.");
+          return;
+        }
+        if (!res.ok) throw new Error();
+
         const json = (await res.json()) as StatusData;
         if (!active) return;
 
         setData(json);
+        setNotice("");
+        if (json.status === "cancelled") {
+          clearInterval(timer);
+          onCancelled();
+          return;
+        }
 
         if (json.status === "done") {
           clearInterval(timer);
@@ -55,7 +89,9 @@ export default function ProcessingStatus({
           onError(json.message);
         }
       } catch {
-        // network hiccup — keep polling
+        if (active) setNotice("Connection interrupted. Retrying automatically…");
+      } finally {
+        pending = false;
       }
     };
 
@@ -66,7 +102,7 @@ export default function ProcessingStatus({
       active = false;
       clearInterval(timer);
     };
-  }, [jobId, backendUrl, onDone, onError]);
+  }, [jobId, backendUrl, onDone, onError, onCancelled]);
 
   return (
     <div className="rounded-2xl border border-ink-800 bg-ink-900 p-8 lg:p-10">
@@ -89,6 +125,16 @@ export default function ProcessingStatus({
 
       <p className="mt-3 font-inter text-sm text-ink-400">{data.message}</p>
 
+      <div className="mt-3 flex flex-wrap gap-4 text-xs text-ink-300" aria-live="polite">
+        {data.stage_seconds != null && <span>About {data.stage_seconds}s left in this stage</span>}
+        {data.ram_percent != null && <span>RAM {data.ram_percent}%</span>}
+        {data.vram_mb != null && <span>GPU memory {data.vram_mb} / {data.vram_total_mb} MB</span>}
+      </div>
+      {notice && <p role="alert" className="mt-3 text-amber-300">{notice}</p>}
+      <button type="button" onClick={cancel} disabled={stopping || data.status === "cancelling"}
+        className="mt-5 rounded-xl border border-ink-600 px-4 py-2 text-sm text-white disabled:opacity-60">
+        {stopping || data.status === "cancelling" ? "Stopping at the next safe point…" : "Cancel render"}
+      </button>
       <div className="mt-8 flex flex-col gap-4">
         {STEPS.map((step, i) => {
           const complete = data.progress >= step.threshold;
@@ -137,11 +183,9 @@ export default function ProcessingStatus({
         })}
       </div>
 
-      <p className="mt-8 border-t border-ink-800 pt-6 font-inter text-xs leading-relaxed text-ink-500">
-        You can leave this page open or come back later — the job keeps running on
-        the GPU worker. The very first render on a fresh server downloads the
-        XTTS-v2 model (~1.8 GB) and takes longer than usual.
-      </p>
+      <p className="mt-8 border-t border-ink-800 pt-6 font-inter text-xs leading-relaxed text-ink-500">        Keep this page open to follow progress. Voice synthesis may need to finish before stopping.
+        Frame estimates update during lip sync.</p>
     </div>
   );
 }
+

@@ -7,8 +7,8 @@ This combination is confirmed working by multiple open-source dubbing repos
 The TTS model is loaded once as a module-level singleton so subsequent jobs
 within the same server process reuse the loaded weights.
 
-First run: XTTS-v2 (~1.8 GB) is downloaded to
-  ~/.local/share/tts/tts_models--multilingual--multi-dataset--xtts_v2/
+XTTS-v2 is loaded from the existing project directory
+  models/tts/tts_models--multilingual--multi-dataset--xtts_v2/
 """
 
 from __future__ import annotations
@@ -17,8 +17,8 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-# Prevent interactive Coqui TOS prompt from hanging non-interactive server startup
-os.environ.setdefault("COQUI_TOS_AGREED", "1")
+MODEL_ROOT = Path(__file__).resolve().parents[1] / "models"
+os.environ["TTS_HOME"] = str(MODEL_ROOT)
 
 import torch
 
@@ -59,6 +59,10 @@ def get_tts_model() -> "TTSType":
     global _tts_model
     device = _get_device()
     if _tts_model is None:
+        folder = MODEL_ROOT / "tts" / "tts_models--multilingual--multi-dataset--xtts_v2"
+        for name in ("config.json","model.pth","vocab.json","speakers_xtts.pth"):
+            if not (folder / name).is_file():
+                raise FileNotFoundError(f"Missing local XTTS file: {folder / name}")
         from TTS.api import TTS
 
         print(f"[voice_clone] Loading XTTS-v2 on {device} …")
@@ -70,40 +74,19 @@ def get_tts_model() -> "TTSType":
 
 
 def offload_tts_model() -> None:
-    """Move XTTS-v2 off GPU VRAM so Wav2Lip can use the full GPU memory."""
+    """Move XTTS-v2 off GPU VRAM so MuseTalk can use the full GPU memory."""
     if _tts_model is not None and torch.cuda.is_available():
         _tts_model.to("cpu")
         torch.cuda.empty_cache()
 
 
-def _clone_voice_fish(
-    reference_audio: Path,
-    text: str,
-    output_path: Path,
-) -> Path:
-    """Synthesise speech via a running Fish Speech 1.5 API server."""
-    import base64
-    import urllib.request
-    import json
-
-    fish_url = os.getenv("FISH_API_URL", "http://127.0.0.1:8080/v1/tts")
-    audio_b64 = base64.b64encode(reference_audio.read_bytes()).decode("ascii")
-    payload = json.dumps({
-        "text": text,
-        "references": [{"audio": audio_b64, "text": ""}],
-        "format": "wav",
-        "streaming": False,
-    }).encode("utf-8")
-
-    req = urllib.request.Request(
-        fish_url,
-        data=payload,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=600) as resp:
-        output_path.write_bytes(resp.read())
-    return output_path
+def direct_english(reference: Path, text: str, target: Path) -> None:
+    """Single XTTS pass with the original recording and default sampling."""
+    model = get_tts_model()
+    with torch.random.fork_rng():
+        torch.manual_seed(45)
+        model.tts_to_file(text=text, speaker_wav=str(reference),
+                          language="en", file_path=str(target))
 
 
 def clone_voice(
@@ -114,23 +97,31 @@ def clone_voice(
 ) -> Path:
     """Generate speech that mimics the speaker in reference_audio.
 
-    Uses VOICE_ENGINE=fish (Fish Speech 1.5) when configured, otherwise XTTS-v2.
-    """
-    engine = os.getenv("VOICE_ENGINE", "xtts").lower()
-    if engine == "fish":
-        return _clone_voice_fish(reference_audio, text, output_path)
+    Args:
+        reference_audio: WAV file extracted from the original video (>=3 s).
+        text:            New script to synthesise.
+        language:        ISO 639-1 code — must be in SUPPORTED_LANGUAGES.
+        output_path:     Destination WAV file path.
 
+    Returns:
+        output_path on success.
+    """
     if language not in SUPPORTED_LANGUAGES:
         raise ValueError(
             f"Language '{language}' is not supported by XTTS-v2. "
             f"Supported: {sorted(SUPPORTED_LANGUAGES)}"
         )
 
+    from reference_audio import select_reference
+    reference_audio = select_reference(reference_audio, output_path.with_suffix(".reference.wav"))
     model = get_tts_model()
     model.tts_to_file(
         text=text,
         speaker_wav=str(reference_audio),
         language=language,
         file_path=str(output_path),
+        temperature=0.65, top_p=0.83,
     )
     return output_path
+
+
